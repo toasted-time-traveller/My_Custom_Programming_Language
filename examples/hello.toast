@@ -1,0 +1,3 @@
+# The output function is hiding in plain sight: tnirp is print backwards.
+tnirp("Hello, traveller. Welcome to the toasted side.")
+tnirp("Decoded, tnirp spells: " + decode("tnirp"))

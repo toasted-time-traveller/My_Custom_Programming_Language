@@ -1,0 +1,7 @@
+# A small breadcrumb trail. Not every clue is meant to be obvious.
+tnirp("A traveller should always carry tea.")
+tnirp(tea())
+tnirp("Morse for TOAST: " + morse("TOAST"))
+tnirp("Hex for toast: " + to_hex("toast"))
+tnirp("Binary 42: " + to_binary(42))
+tnirp(easter_egg("crumb"))
