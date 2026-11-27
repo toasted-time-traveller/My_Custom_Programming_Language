@@ -1,175 +1,246 @@
-import hashlib, math, random, string
+"""Tree-walking Toast interpreter. No eval/exec and no Python builtins exposed to Toast."""
+from __future__ import annotations
+import math, random, json, pathlib
 from .errors import RuntimeErrorTT, ReturnSignal, BreakSignal, ContinueSignal
+from . import stdlib
 
 class Environment:
     def __init__(self,parent=None): self.parent=parent; self.values={}
     def define(self,k,v): self.values[k]=v; return v
     def get(self,k):
-        if k in self.values: return self.values[k]
-        if self.parent: return self.parent.get(k)
-        raise RuntimeErrorTT(f"Unknown name: {k}")
+        if k in self.values:return self.values[k]
+        if self.parent:return self.parent.get(k)
+        raise RuntimeErrorTT(f"Unknown name '{k}'")
     def assign(self,k,v):
-        if k in self.values: self.values[k]=v; return v
-        if self.parent: return self.parent.assign(k,v)
-        raise RuntimeErrorTT(f"Cannot assign unknown name: {k}")
+        if k in self.values:self.values[k]=v; return v
+        if self.parent:return self.parent.assign(k,v)
+        raise RuntimeErrorTT(f"Cannot assign unknown name '{k}'")
 
 class UserFunction:
     def __init__(self,name,params,body,closure): self.name=name; self.params=params; self.body=body; self.closure=closure
     def call(self,vm,args):
         if len(args)!=len(self.params): raise RuntimeErrorTT(f"{self.name} expects {len(self.params)} arguments, got {len(args)}")
         env=Environment(self.closure)
-        for k,v in zip(self.params,args): env.define(k,v)
-        try: vm.execute(self.body,env)
-        except ReturnSignal as r: return r.value
+        for k,v in zip(self.params,args):env.define(k,v)
+        try:vm.execute(self.body,env)
+        except ReturnSignal as r:return r.value
         return None
-    def __repr__(self): return f"<fn {self.name}>"
+    def __repr__(self):return f"<toast-fn {self.name}>"
+
+class ToastModule(dict):
+    """A read-only namespace from Toast's point of view."""
+    def __init__(self,name,items):super().__init__(items);self.name=name
 
 class Interpreter:
-    def __init__(self, output=print, max_steps=100000):
-        self.output=output; self.max_steps=max_steps; self.steps=0; self.globals=Environment(); self._builtins()
-    def tick(self):
+    def __init__(self,output=print,max_steps=100000,trace=False):
+        self.output=output;self.max_steps=max_steps;self.steps=0;self.trace=trace;self.globals=Environment();self.journal=[];self.achievements=set();self.challenge_score=0;self.completed_challenges=set();self.nightmare_mode=False;self.journal_path=__import__('pathlib').Path('.toast-journal.json');self._load_journal();self._builtins()
+    def tick(self,node=None):
         self.steps+=1
-        if self.steps>self.max_steps: raise RuntimeErrorTT('Execution limit reached (possible infinite loop).')
+        if self.steps>self.max_steps:raise RuntimeErrorTT('Execution limit reached; possible infinite loop.')
+        if self.trace and node is not None:self.output(f"[trace] {node.kind} @ {node.line}:{node.column}")
+    def _load_journal(self):
+        try:
+            data=json.loads(self.journal_path.read_text(encoding='utf-8'));self.journal=list(data.get('journal',[]));self.achievements=set(data.get('achievements',[]))
+        except (OSError,ValueError,TypeError):pass
     def _builtins(self):
-        b={
-          'decode':lambda s: str(s)[::-1], 'encode':lambda s: str(s)[::-1],
-          'rot':lambda s,n=13: self._rot(str(s),int(n)),
-          'caesar':lambda s,n=3: self._caesar(str(s),int(n)),
-          'hash':lambda s: hashlib.sha256(str(s).encode()).hexdigest(),
-          'len':len,'str':str,'int':int,'float':float,'abs':abs,'min':min,'max':max,'sum':sum,
-          'round':round,'sqrt':math.sqrt,'factorial':math.factorial,'is_prime':self._prime,
-          'factors':self._factors,'range':lambda *a:list(range(*map(int,a))),
-          'cube_check':self._cube_check,'cube_apply':self._cube_apply,
-          'scan_lab':self._scan_lab,'port_status':self._port_status,
-          'hint':self._hint,'help':self._help,'type':lambda x: type(x).__name__,
-          'random_int':lambda a,b:random.randint(int(a),int(b)),
-          'join':lambda xs,sep='':str(sep).join(map(str,xs)),
-          'split':lambda s,sep=None:str(s).split(sep),
-          'contains':lambda a,b:b in a,
-          'to_hex':lambda s:str(s).encode().hex(),
-          'from_hex':lambda s:bytes.fromhex(str(s)).decode(),
-          'to_binary':lambda n:format(int(n),'b'),
-          'from_binary':lambda s:int(str(s),2),
-          'morse':self._morse,
-          'easter_egg':self._easter_egg,
-          'tea':lambda:'Tea.exe loaded. Problems temporarily deferred.',
+        def normal_print(*values):self.output(' '.join(self.stringify(v) for v in values));return None
+        def backwards_print(*values):
+            text=' '.join(self.stringify(v) for v in values);self.output(text[::-1]);self.achievements.add('backwards-baker');return None
+        def unwrap(value):return str(value)[::-1]
+        def secret(key=''):
+            key=str(key).lower()
+            secrets_map={'crumb':'A crumb is never just a crumb. Follow the trail.','42':'The answer is 42. The question is still buffering.','tea':'Tea.exe loaded. Problems temporarily deferred.','traveller':'You are not lost. You are between checkpoints.','toast':'The toast was sentient. It chose the butter.'}
+            if key in secrets_map:self.achievements.add('secret-finder');return secrets_map[key]
+            return 'No secret crumb here. Keep exploring.'
+        def remember(entry):self.journal.append(str(entry));return len(self.journal)
+        def journal():return self.journal[:]
+        def save_journal():
+            try:self.journal_path.write_text(json.dumps({'journal':self.journal,'achievements':sorted(self.achievements)},indent=2),encoding='utf-8');return 'Journal saved.'
+            except OSError as e:raise RuntimeErrorTT(f'Could not save journal: {e}')
+        def award(name):self.achievements.add(str(name));return sorted(self.achievements)
+        def taste(value):return self.type_name(value)
+        def crumbs():return self.journal[:]
+        def discard(name):
+            if str(name) in self.globals.values:del self.globals.values[str(name)];return True
+            return False
+        def trace_toggle():self.trace=not self.trace;return self.trace
+        def help_text():return 'Toast language: toast/let, fn, if/else, while, for/in, return, break, continue, lists, maps, indexing, modules. Modules: math, crypto, cube, pentest, logic, string, binary. Easter eggs: tnirp(), unwrap(), secret(), tea().'
+        builtins={
+          'print':normal_print,'tnirp':backwards_print,'unwrap':unwrap,'decode':unwrap,'encode':lambda s:str(s)[::-1],
+          'str':self.stringify,'int':self.to_int,'float':self.to_float,'bool':self.truthy,'type':self.type_name,
+          'len':self.safe_len,'range':self.safe_range,'abs':abs,'min':min,'max':max,'sum':sum,'round':round,
+          'sqrt':math.sqrt,'factorial':stdlib.safe_factorial,'is_prime':stdlib.is_prime,'factors':stdlib.factors,
+          'rot':stdlib.rot,'caesar':stdlib.caesar,'hash':stdlib.sha256,'to_hex':stdlib.hex_encode,'from_hex':stdlib.hex_decode,
+          'to_binary':stdlib.binary_encode,'from_binary':stdlib.binary_decode,'morse':stdlib.morse,'morse_decode':stdlib.morse_decode,
+          'cube_check':lambda s:stdlib.cube_apply(s),'cube_apply':stdlib.cube_apply,'scan_lab':stdlib.lab_scan,'port_status':lambda p:stdlib.lab_port('training-web',p),
+          'hint':self.hint,'help':help_text,'random_int':self.random_int,'join':lambda xs,sep='':str(sep).join(map(self.stringify,xs)),
+          'split':lambda s,sep=None:str(s).split(sep),'contains':lambda a,b:b in a,'easter_egg':secret,'secret':secret,'tea':lambda:'Tea.exe loaded. Problems temporarily deferred.',
+          'crumb':remember,'crumbs':crumbs,'journal':journal,'save_journal':save_journal,'award':award,'achievements':lambda:sorted(self.achievements),'taste':taste,'discard':discard,'trace':trace_toggle,
+          'assert':self.assertion,'assert_equal':self.assert_equal,
         }
-        for k,v in b.items(): self.globals.define(k,v)
+        for name,items in stdlib.standard_library().items():
+            if name=='pentest':
+                items=dict(items)
+                def submit_challenge(challenge_id,answer):
+                    result=stdlib.lab_submit(challenge_id,answer)
+                    if result['correct'] and challenge_id not in self.completed_challenges:
+                        self.completed_challenges.add(challenge_id);result['points_awarded'] *= (2 if self.nightmare_mode else 1);self.challenge_score+=result['points_awarded'];self.achievements.add('lab-graduate')
+                    elif result['correct']:
+                        result['points_awarded']=0;result['message']='Already completed — no extra points.'
+                    result['total_score']=self.challenge_score;result['completed']=sorted(self.completed_challenges)
+                    return result
+                items['submit']=submit_challenge;items['score']=lambda:self.challenge_score;items['completed']=lambda:sorted(self.completed_challenges)
+                items['oracle']=stdlib.oracle_hint
+                items['labyrinth']=lambda:[x for x in stdlib.labyrinth_order() if x not in self.completed_challenges]
+                def nightmare():
+                    self.nightmare_mode=True;self.achievements.add('nightmare-awakened');return 'Nightmare mode enabled. Advanced challenge rewards are doubled.'
+                items['nightmare']=nightmare
+            builtins[name]=ToastModule(name,items)
+        for k,v in builtins.items():self.globals.define(k,v)
     @staticmethod
-    def _rot(s,n):
-        n%=26; out=''
-        for c in s:
-            if c.isalpha():
-                base=ord('A') if c.isupper() else ord('a'); out+=chr((ord(c)-base+n)%26+base)
-            else: out+=c
-        return out
+    def stringify(v):
+        if v is None:return 'null'
+        if v is True:return 'true'
+        if v is False:return 'false'
+        if isinstance(v,dict):return '{'+', '.join(f'{k}: {Interpreter.stringify(x)}' for k,x in v.items())+'}'
+        if isinstance(v,list):return '['+', '.join(Interpreter.stringify(x) for x in v)+']'
+        return str(v)
     @staticmethod
-    def _caesar(s,n): return Interpreter._rot(s,n)
+    def type_name(v):
+        if v is None:return 'null'
+        if isinstance(v,bool):return 'boolean'
+        if isinstance(v,(int,float)):return 'number'
+        if isinstance(v,str):return 'string'
+        if isinstance(v,list):return 'list'
+        if isinstance(v,dict):return 'map'
+        if isinstance(v,UserFunction):return 'function'
+        return 'native'
     @staticmethod
-    def _prime(n):
-        n=int(n)
-        if n<2:return False
-        return all(n%d for d in range(2,int(math.sqrt(n))+1))
+    def to_int(v):
+        if isinstance(v,bool):return int(v)
+        try:return int(v)
+        except (ValueError,TypeError):raise RuntimeErrorTT(f'Cannot convert {v!r} to number')
     @staticmethod
-    def _factors(n):
-        n=int(n)
-        if n==0: raise RuntimeErrorTT('Zero has infinitely many divisors.')
-        out=[]
-        for i in range(1,abs(n)+1):
-            if n%i==0: out.append(i)
-        return out
+    def to_float(v):
+        try:return float(v)
+        except (ValueError,TypeError):raise RuntimeErrorTT(f'Cannot convert {v!r} to number')
     @staticmethod
-    def _morse(text):
-        table={'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---','K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-','U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'}
-        return ' / '.join(' '.join(table[c] for c in word if c in table) for word in str(text).upper().split())
+    def truthy(v):return not (v is None or v is False or v==0 or v=='')
     @staticmethod
-    def _easter_egg(key):
-        if str(key).lower()=='crumb': return 'You found the crumb trail. The real treasure was the bugs we fixed along the way.'
-        return 'No secret crumb here. Keep exploring.'
+    def safe_len(v):
+        if not isinstance(v,(str,list,dict)):raise RuntimeErrorTT('len() expects a string, list or map')
+        return len(v)
     @staticmethod
-    def _cube_check(moves):
-        # A move followed by its inverse cancels; this checks sequence syntax and net identity only.
-        tokens=str(moves).upper().split(); valid={'R','L','U','D','F','B','M','E','S','X','Y','Z'}
-        for m in tokens:
-            if not m.rstrip("2'") in valid or len(m)>2: return {'valid':False,'reason':f'Unknown move: {m}'}
-        stack=[]
-        for m in tokens:
-            face=m[0]; suffix=m[1:] if len(m)>1 else ''
-            inverse=face+("'" if suffix=='' else '' if suffix=="'" else '2')
-            if stack and stack[-1]==inverse: stack.pop()
-            else: stack.append(m)
-        return {'valid':True,'moves':len(tokens),'reduced':stack,'solved_by_cancellation':not stack}
+    def safe_range(*args):
+        if not 1<=len(args)<=3:raise RuntimeErrorTT('range() expects 1 to 3 arguments')
+        vals=[Interpreter.to_int(x) for x in args]
+        r=range(*vals)
+        if len(r)>100000:raise RuntimeErrorTT('range() is limited to 100,000 items')
+        return list(r)
     @staticmethod
-    def _cube_apply(moves): return Interpreter._cube_check(moves)
+    def random_int(a,b):
+        a,b=int(a),int(b)
+        if b-a>10**9:raise RuntimeErrorTT('Random range is too large')
+        return random.randint(a,b)
     @staticmethod
-    def _scan_lab(target='192.0.2.10'):
-        # Documentation-only RFC 5737 lab target; no packets are sent.
-        return {'target':str(target),'mode':'SIMULATION','open':[22,80,443], 'filtered':[8080], 'closed':[21,23], 'note':'Illustrative result only; no network activity occurred.'}
+    def hint(topic=''):
+        return {'cube':'Use face turns U R F D L B. A turn followed by its inverse cancels.','crypto':'ROT13 is its own inverse. Try crypto.rot(text, 13).','logic':'Split a complicated condition into named boolean values.','pentest':'Use pentest.scan("training-web"); this is a local simulation and sends no packets.'}.get(str(topic).lower(),'Try help() or inspect the module names.')
     @staticmethod
-    def _port_status(port):
-        p=int(port); return {22:'open (simulated SSH)',80:'open (simulated HTTP)',443:'open (simulated HTTPS)',8080:'filtered (simulated)'}.get(p,'closed (simulated)')
+    def assertion(value,message='Assertion failed'):
+        if not Interpreter.truthy(value):raise RuntimeErrorTT(str(message))
+        return True
     @staticmethod
-    def _hint(topic=''):
-        hints={'cube':'A move followed by its inverse cancels: R R\'','crypto':'ROT13 is its own inverse. Try decode(rot(text, 13)).','logic':'Break a large condition into named boolean variables.','pentest':'Use scan_lab() for a deliberately simulated scan; it never touches a network.'}
-        return hints.get(str(topic).lower(),'Try help() for the built-in function list.')
-    @staticmethod
-    def _help():
-        return 'Built-ins: decode, encode, rot, caesar, hash, to_hex, from_hex, to_binary, from_binary, morse, len, str, int, float, abs, min, max, sum, round, sqrt, factorial, is_prime, factors, range, cube_check, cube_apply, scan_lab, port_status, hint, easter_egg, tea, type, random_int, join, split, contains. Output: tnirp(value) [the name is reversed print].'
+    def assert_equal(a,b,message='Values are not equal'):
+        if a!=b:raise RuntimeErrorTT(f'{message}: {a!r} != {b!r}')
+        return True
     def run(self,tree):
         self.steps=0
-        try: self.execute(tree,self.globals)
-        except (ReturnSignal,BreakSignal,ContinueSignal): raise RuntimeErrorTT('Control statement used outside its valid context.')
+        try:self.execute(tree,self.globals)
+        except (ReturnSignal,BreakSignal,ContinueSignal):raise RuntimeErrorTT('Control statement used outside its valid context.')
     def execute(self,node,env):
-        self.tick(); k=node.kind
+        self.tick(node);k=node.kind
         if k=='block':
-            for s in node.children: self.execute(s,env)
-        elif k=='let': env.define(node.value,self.evaluate(node.children[0],env))
-        elif k=='expr': self.evaluate(node.children[0],env)
+            for s in node.children:self.execute(s,env)
+        elif k=='let':env.define(node.value,self.evaluate(node.children[0],env))
+        elif k=='expr':self.evaluate(node.children[0],env)
         elif k=='if':
-            if self.evaluate(node.children[0],env): self.execute(node.children[1],Environment(env))
-            elif node.children[2]: self.execute(node.children[2],Environment(env))
+            if self.truthy(self.evaluate(node.children[0],env)):self.execute(node.children[1],Environment(env))
+            elif node.children[2]:self.execute(node.children[2],Environment(env))
         elif k=='while':
-            while self.evaluate(node.children[0],env):
-                self.tick()
+            while self.truthy(self.evaluate(node.children[0],env)):
+                self.tick(node)
                 try:self.execute(node.children[1],Environment(env))
                 except ContinueSignal:continue
                 except BreakSignal:break
-        elif k=='fn': env.define(node.value,UserFunction(node.value,node.children[0],node.children[1],env))
-        elif k=='return': raise ReturnSignal(self.evaluate(node.children[0],env) if node.children[0] else None)
-        elif k=='break': raise BreakSignal()
-        elif k=='continue': raise ContinueSignal()
+        elif k=='for':
+            iterable=self.evaluate(node.children[0],env)
+            if not isinstance(iterable,(list,str,dict)):raise RuntimeErrorTT('for/in expects a list, string or map')
+            for item in (iterable.keys() if isinstance(iterable,dict) else iterable):
+                self.tick(node);loop_env=Environment(env);loop_env.define(node.value,item)
+                try:self.execute(node.children[1],loop_env)
+                except ContinueSignal:continue
+                except BreakSignal:break
+        elif k=='fn':env.define(node.value,UserFunction(node.value,node.children[0],node.children[1],env))
+        elif k=='return':raise ReturnSignal(self.evaluate(node.children[0],env) if node.children[0] else None)
+        elif k=='break':raise BreakSignal()
+        elif k=='continue':raise ContinueSignal()
     def evaluate(self,node,env):
-        self.tick(); k=node.kind
-        if k=='literal': return node.value
-        if k=='var':
-            # The deliberately scrambled output function resolves only at runtime.
-            if node.value=='tnirp': return self.output
-            return env.get(node.value)
-        if k=='list': return [self.evaluate(x,env) for x in node.children]
+        self.tick(node);k=node.kind
+        if k=='literal':return node.value
+        if k=='var':return env.get(node.value)
+        if k=='list':return [self.evaluate(x,env) for x in node.children]
+        if k=='map':
+            out={}
+            for key,val in node.children:
+                k1=self.evaluate(key,env)
+                if not isinstance(k1,(str,int,float,bool)):raise RuntimeErrorTT('Map keys must be strings or numbers')
+                out[k1]=self.evaluate(val,env)
+            return out
+        if k=='member':
+            obj=self.evaluate(node.children[0],env)
+            if not isinstance(obj,ToastModule):raise RuntimeErrorTT('Properties are available only on Toast standard-library modules')
+            if node.value not in obj:raise RuntimeErrorTT(f"Module {obj.name} has no member '{node.value}'")
+            return obj[node.value]
         if k=='index':
-            obj=self.evaluate(node.children[0],env); idx=self.evaluate(node.children[1],env)
-            try: return obj[idx]
-            except (KeyError,IndexError,TypeError) as e: raise RuntimeErrorTT(f'Index error: {e}')
-        if k=='assign': return env.assign(node.value,self.evaluate(node.children[0],env))
+            obj=self.evaluate(node.children[0],env);idx=self.evaluate(node.children[1],env)
+            try:return obj[idx]
+            except (KeyError,IndexError,TypeError) as e:raise RuntimeErrorTT(f'Index error: {e}')
+        if k=='assign':
+            value=self.evaluate(node.children[-1],env)
+            if node.children[0].kind=='index':
+                obj=self.evaluate(node.children[0].children[0],env);idx=self.evaluate(node.children[0].children[1],env)
+                if not isinstance(obj,(list,dict)):raise RuntimeErrorTT('Only lists and maps can be indexed for assignment')
+                try:obj[idx]=value
+                except (KeyError,IndexError,TypeError) as e:raise RuntimeErrorTT(f'Assignment error: {e}')
+                return value
+            return env.assign(node.value,value)
         if k=='unary':
             v=self.evaluate(node.children[0],env)
-            if node.value=='-': return -v
-            return not v
+            if node.value=='-':
+                if not isinstance(v,(int,float)) or isinstance(v,bool):raise RuntimeErrorTT('Unary - expects a number')
+                return -v
+            return not self.truthy(v)
         if k=='binary':
-            a=self.evaluate(node.children[0],env)
-            if node.value=='AND': return bool(a) and bool(self.evaluate(node.children[1],env))
-            if node.value=='OR': return bool(a) or bool(self.evaluate(node.children[1],env))
-            b=self.evaluate(node.children[1],env); op=node.value
+            a=self.evaluate(node.children[0],env);op=node.value
+            if op=='AND':return self.truthy(a) and self.truthy(self.evaluate(node.children[1],env))
+            if op=='OR':return self.truthy(a) or self.truthy(self.evaluate(node.children[1],env))
+            b=self.evaluate(node.children[1],env)
             try:
-                return {'+':lambda:a+b,'-':lambda:a-b,'*':lambda:a*b,'/':lambda:a/b,'%':lambda:a%b,
-                  '==':lambda:a==b,'!=':lambda:a!=b,'<':lambda:a<b,'>':lambda:a>b,'<=':lambda:a<=b,'>=':lambda:a>=b}[op]()
-            except (TypeError,ZeroDivisionError) as e: raise RuntimeErrorTT(str(e))
+                if op=='+':
+                    if type(a) is type(b) and isinstance(a,(str,list)):return a+b
+                    if isinstance(a,(int,float)) and not isinstance(a,bool) and isinstance(b,(int,float)) and not isinstance(b,bool):return a+b
+                    raise RuntimeErrorTT('+ expects two numbers, two strings or two lists')
+                if op in ('-','*','/','%'):
+                    if not all(isinstance(x,(int,float)) and not isinstance(x,bool) for x in (a,b)):raise RuntimeErrorTT(f'{op} expects numbers')
+                    return {'-':lambda:a-b,'*':lambda:a*b,'/':lambda:a/b,'%':lambda:a%b}[op]()
+                return {'==':lambda:a==b,'!=':lambda:a!=b,'<':lambda:a<b,'>':lambda:a>b,'<=':lambda:a<=b,'>=':lambda:a>=b}[op]()
+            except (TypeError,ZeroDivisionError) as e:raise RuntimeErrorTT(str(e))
         if k=='call':
-            fn=self.evaluate(node.children[0],env); args=[self.evaluate(x,env) for x in node.children[1:]]
-            if isinstance(fn,UserFunction): return fn.call(self,args)
+            fn=self.evaluate(node.children[0],env);args=[self.evaluate(x,env) for x in node.children[1:]]
+            if isinstance(fn,UserFunction):return fn.call(self,args)
             if callable(fn):
                 try:return fn(*args)
-                except RuntimeErrorTT: raise
-                except Exception as e: raise RuntimeErrorTT(f'Built-in error: {e}')
-            raise RuntimeErrorTT('That value cannot be called.')
+                except RuntimeErrorTT:raise
+                except Exception as e:raise RuntimeErrorTT(f'Built-in error: {e}')
+            raise RuntimeErrorTT('That value cannot be called')
         raise RuntimeErrorTT(f'Unknown expression node: {k}')

@@ -1,8 +1,8 @@
-# This is a move-sequence sanity checker, not a full cube simulator.
-let sequence = "R U R' U'"
-let result = cube_check(sequence)
-tnirp("Sequence: " + sequence)
-tnirp("Valid notation: " + str(result["valid"]))
-tnirp("Moves: " + str(result["moves"]))
-tnirp("Reduced sequence: " + str(result["reduced"]))
-tnirp("Solved by adjacent cancellation: " + str(result["solved_by_cancellation"]))
+# A real 3x3 cubie-state model, not just a move-string checker.
+toast scramble = cube.scramble(18, 42)
+print("Scramble: " + scramble)
+toast state = cube.apply(scramble)
+print("Valid state: " + str(state["valid"]))
+toast answer = cube.solve(scramble)
+print("Solution: " + answer["solution"])
+print("Verified solved: " + str(answer["verified"]))

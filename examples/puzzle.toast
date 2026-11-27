@@ -1,12 +1,8 @@
-# Tiny maths and cipher playground
-let secret = "Gur synt vf va gur sbhegu sbk."
-tnirp("ROT13: " + rot(secret, 13))
-
-let candidate = 997
-if is_prime(candidate) {
-    tnirp(str(candidate) + " is prime. Nice find.")
-} else {
-    tnirp(str(candidate) + " is not prime.")
+# Maths and logic playground.
+toast candidate = 997
+if math.is_prime(candidate) {
+    print(str(candidate) + " is prime.")
 }
-
-tnirp("Factors of 84: " + str(factors(84)))
+print("Prime factors of 360: " + str(math.prime_factors(360)))
+print("First ten Fibonacci values: " + str(math.fibonacci(10)))
+print("A two-variable truth table: " + str(logic.truth_table(["A", "B"])))

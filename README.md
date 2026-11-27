@@ -1,247 +1,260 @@
-# 🍞 toasted-traveller
+# 🍞 Toasted Traveller
 
-*A tiny language for curious minds, puzzle solvers and security-minded wanderers.*
+*A tiny language for curious minds, cryptic crumbs, cube turns and suspiciously well-buttered security labs.*
 
-`toasted-traveller` (usually just **Toast**) is a deliberately small interpreted programming language. It borrows a little from scripting languages, a little from puzzle books, and a little from a late-night security lab. It is a toy project rather than a production language, but it has a real lexer, parser, interpreter, functions, variables, control flow, a REPL, examples and tests.
+Toasted Traveller is a deliberately small interpreted programming language. It has its own lexer, parser, syntax tree, evaluator, scope rules, operators, standard-library namespaces and error handling. Python is the implementation language; **Toast is the language you write and execute**. Toast source is never passed to Python's `eval()` or `exec()`, and Python built-ins are not exposed wholesale.
 
-The central rule is simple: **experiment, inspect, decode, solve, repeat.**
+This is a hobby language and learning playground, not a replacement for Python, a production security scanner or a speedcubing solver for arbitrary cube states.
 
-## ✨ What's inside?
+## ✨ What's in the box?
 
-- A hand-written lexer and recursive-descent / precedence parser.
-- Variables, arithmetic, comparisons, boolean logic, lists and indexing.
-- `if` / `else`, `while`, functions, `return`, `break` and `continue`.
-- A REPL and `.toast` script runner.
-- Cipher toys: reverse decoding, ROT-N, Caesar shifts, Morse encoding, hexadecimal/binary conversion and SHA-256 hashing.
-- Puzzle helpers: prime checks, factorisation and a Rubik's Cube move-sequence sanity checker.
-- A **simulated-only** security lab helper with fictional port results.
-- Easter eggs, hints and a deliberately backwards output function.
-- A step limit to stop runaway loops.
+- **A real language core:** variables (`toast` / `let`), numbers, strings, booleans, null, lists, maps, indexing, assignment, arithmetic, comparisons, boolean logic, functions, closures, conditionals, loops, `break`, `continue` and `return`.
+- **A REPL and CLI:** run `.toast` files, experiment interactively, inspect variables, toggle tracing and review discoveries.
+- **Crypto kitchen:** ROT/ROT13, Caesar, Atbash, Vigenère, XOR, Base32/Base64, hex, binary, URL encoding, Morse, frequency analysis, Caesar candidate ranking, layered decoding, SHA-256/SHA-512, HMAC-SHA256 and secure random tokens.
+- **Maths and logic:** primes, factors, prime factors, GCD/LCM, Fibonacci, combinations, permutations, modular exponentiation, matrices and truth tables.
+- **Cube lab:** a real cubie-state model for 3×3 face turns (`U R F D L B`), move parsing, state validity, scramble generation, inverse sequences, simplification and verified reversal of a *known scramble*.
+- **Security sandbox:** fictional training targets, simulated port/service data, findings and challenge prompts. It sends no packets and does not execute payloads.
+- **Traveller's Journal:** crumbs, achievements and secret discoveries, with an opt-in save file. The lab also has a challenge score, an Oracle hint system, a Labyrinth progression chain and a Nightmare mode with doubled rewards.
+- **Easter eggs:** backwards `tnirp`, `unwrap`, `secret`, tea, and a few crumbs to follow.
+- **Debugging:** execution trace, REPL variable inspection, bounded execution and useful errors.
 
-## 🧭 Quick start
+## 🚀 Install
 
-Requires Python 3.9 or newer. There are no third-party runtime dependencies.
+Python 3.10 or newer is required. No third-party runtime dependencies are required.
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/YOUR-USERNAME/toasted-traveller.git
 cd toasted-traveller
-python3 -m venv .venv
-source .venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate       # Windows: .venv\\Scripts\\activate
 python -m pip install -e .
 ```
 
-Run the interactive shell:
+Run the REPL:
 
 ```bash
 toast
 ```
 
-Or run one of the included adventures:
+Run a program:
 
 ```bash
 toast examples/hello.toast
-toast examples/puzzle.toast
-toast examples/cube.toast
-toast examples/lab.toast
-toast examples/easter_egg.toast
 ```
 
-If you do not want to install the package, run from the repository root with:
+Trace execution or adjust the instruction limit:
+
+```bash
+toast --trace examples/crypto.toast
+toast --max-steps 250000 examples/logic.toast
+```
+
+If you do not want to install the package, run from the project root with:
 
 ```bash
 PYTHONPATH=src python -m toasted_traveller examples/hello.toast
 ```
 
-Leave the REPL with `:quit` or Ctrl-D. Type `:help` for a built-in overview.
-
-## 🥪 First taste
+## 🥪 Your first Toast program
 
 ```toast
-# Output is hiding in plain sight.
-tnirp("Hello, traveller!")
-tnirp(decode("tnirp"))
+# Variables can be declared with toast or let.
+toast traveller = "Ada"
+let steps = 3
 
-let answer = 6 * 7
-if answer == 42 {
-    tnirp("The universe is behaving today.")
+print("Hello, " + traveller + "!")
+
+fn double(number) {
+    return number * 2
+}
+
+print("Double the steps: " + str(double(steps)))
+
+if steps < 5 {
+    print("Still a short journey.")
 } else {
-    tnirp("Back to the drawing board.")
+    print("Long way from the toaster.")
 }
-
-fn square(n) {
-    return n * n
-}
-
-tnirp(square(12))
 ```
 
-### The backwards print Easter egg
+## 🧭 Language quick reference
 
-There is intentionally no ordinary `print()` builtin. The output function is written as `tnirp` — `print` backwards. It is resolved by the interpreter as the output function, while `decode("tnirp")` reveals the word. A tiny language deserves at least one silly secret.
-
-## 📚 Language guide
-
-### Comments and statements
-
-A `#` begins a comment and continues to the end of the line. Statements normally end at a newline; semicolons can also separate statements. Braces group statements into blocks.
-
-```toast
-# This is a comment
-let name = "traveller"
-let lucky = 7; let doubled = lucky * 2
-tnirp(name)
-```
-
-### Values and variables
-
-Supported values are numbers (integers and decimals), strings, booleans (`true`, `false`), `null`, and lists. Variables are introduced with `let`; an existing variable can be reassigned.
-
-```toast
-let score = 100
-score = score + 25
-let tools = ["logic", "patience", "tea"]
-tnirp(tools[0])
-```
-
-Lists use zero-based indexing. Strings and lists support `len()`; lists can be passed to `join()`.
-
-### Operators
-
-| Group | Operators |
+| Feature | Syntax |
 |---|---|
-| Arithmetic | `+`, `-`, `*`, `/`, `%` |
-| Comparison | `==`, `!=`, `<`, `>`, `<=`, `>=` |
-| Boolean | `and`, `or`, `not` |
-| Assignment | `=` |
+| Variable | `toast answer = 42` or `let answer = 42` |
+| Reassignment | `answer = answer + 1` |
+| Function | `fn add(a, b) { return a + b }` |
+| Function alias | `bake add(a, b) { return a + b }` |
+| Condition | `if x > 3 { ... } else { ... }` |
+| While loop | `while x < 10 { x = x + 1 }` |
+| For loop | `for item in [1, 2, 3] { print(item) }` |
+| List | `["tea", "toast"]` |
+| Map | `{"port": 443, "state": "open"}` |
+| Index | `items[0]`, `report["port"]` |
+| Module member | `crypto.sha256("toast")` |
+| Comment | `# this is a comment` |
+| Boolean | `true`, `false`, `and`, `or`, `not` |
+| Null | `null` |
 
-Boolean `and` and `or` short-circuit. Parentheses can make complex expressions easier to read.
+Statements are separated by a newline or semicolon. Blocks use braces. Strings support `\\n`, `\\t`, `\\r`, `\\\\`, `\\"` and `\\'` escapes.
 
-### Decisions and loops
+### Types and semantics
+
+Toast has `number`, `string`, `boolean`, `null`, `list`, `map` and `function` values. It defines its own truthiness and type names. `+` accepts two numbers, two strings or two lists; arithmetic operators require numbers. Equality is value-based. Lists and maps can be indexed and updated. Function calls use lexical closures. Names resolve through nested scopes.
+
+There is no implicit Python expression evaluation, arbitrary attribute access, import statement, filesystem primitive, shell execution or network primitive in Toast programs. The standard-library modules are explicit, read-only namespaces.
+
+## 🧪 The standard library
+
+### `crypto`
 
 ```toast
-let attempts = 0
-while attempts < 3 {
-    tnirp("Attempt " + str(attempts + 1))
-    attempts = attempts + 1
-}
-
-if attempts == 3 {
-    tnirp("Three cheers.")
-} else {
-    tnirp("Unexpected timeline.")
-}
+let message = "Gur synt vf va gur sbhegu sbk."
+print(crypto.rot(message, 13))
+print(crypto.atbash("GSV JFRXP YILDM ULC"))
+print(crypto.vigenere("LXFOPVEFRNHR", "LEMON", true))
+print(crypto.base64_decode(crypto.base64_encode("crumbs")))
+print(crypto.sha256("integrity check"))
+print(crypto.frequency("frequency analysis"))
+print(crypto.caesar_crack("Khoor, zruog!"))
 ```
 
-`break` exits the nearest loop and `continue` starts its next iteration.
+`crypto.xor_text(text, key)` returns hex-encoded XOR bytes; `crypto.xor_hex(hex, key)` reverses that representation. Hashes are one-way digests, not encryption. Caesar-crack ranking is a simple English-frequency heuristic, not a language model. `decode_layers` tries common text encodings conservatively.
 
-### Functions
+### `math`
 
 ```toast
-fn is_even(n) {
-    return n % 2 == 0
-}
-
-if is_even(42) {
-    tnirp("Even better.")
-}
+print(math.is_prime(997))
+print(math.prime_factors(360))
+print(math.gcd(84, 30))
+print(math.fibonacci(10))
+print(math.comb(10, 3))
+print(math.mod_pow(7, 128, 13))
+print(math.matrix_multiply([[1, 2], [3, 4]], [[5], [6]]))
 ```
 
-Functions use lexical scope and return `null` if no `return` is reached. Function arguments are positional.
+### `cube`
 
-## 🧩 Built-in toolbox
+```toast
+let scramble = cube.scramble(20, 7)
+print("Scramble: " + scramble)
+print(cube.apply(scramble))
+let answer = cube.solve(scramble)
+print("Solution: " + answer["solution"])
+print("Verified: " + str(answer["verified"]))
+```
 
-| Function | What it does |
+The cube model tracks corner/edge permutations and orientations and validates the standard cubie invariants. The solver reverses a supplied scramble from the solved state. It **does not** solve an arbitrary unknown cube state, nor does this release model 2×2, 4×4 or mirror-cube mechanics. Those are planned extensions, not hidden claims.
+
+### `pentest`
+
+```toast
+let report = pentest.scan("training-web")
+print(report)
+print(pentest.port("training-linux", 2049))
+print(pentest.findings("training-web"))
+print(pentest.challenges())
+```
+
+Only the named fictional targets are accepted. Results are static training data. No DNS lookups, sockets, scans, exploit attempts, password attacks or target contact occur. Challenge content is designed to teach reconnaissance thinking, web exposure, Linux/NFS concepts, cryptography and logic in a contained setting.
+
+### `puzzle` and `forensics`
+
+`puzzle` exposes the challenge catalogue, Oracle hints, scramble generation and known-scramble solving. `forensics.sample_report()` returns a fictional event timeline for analysis practice. `math.matrix_view()` renders a matrix as an aligned text grid.
+
+```toast
+print(math.matrix_view([[1, 20], [300, 4]]))
+print(forensics.sample_report())
+print(pentest.labyrinth())
+print(pentest.nightmare())
+```
+
+### `logic`, `string` and `binary`
+
+```toast
+print(logic.truth_table(["A", "B", "C"]))
+print(string.upper("traveller"))
+print(binary.to_binary("toast"))
+print(binary.from_binary("01110100 01101111 01100001 01110011 01110100"))
+```
+
+## 🥚 The backwards baker
+
+`print()` prints normally. `tnirp()` prints the supplied text backwards. Use `unwrap()` to reverse it again:
+
+```toast
+tnirp("!olleH")
+print(unwrap("!olleH"))
+```
+
+Try `secret("crumb")`, `secret("42")`, `secret("tea")`, `secret("traveller")` and `secret("toast")`. Not all the clues are in the help text. `crumb("found a hidden door")` adds a line to your Traveller's Journal; `crumbs()` or `journal()` reads it. `achievements()` lists unlocked discoveries. `save_journal()` explicitly writes `.toast-journal.json` in the current working directory. Nothing is written unless you call it.
+
+## 🐞 REPL commands
+
+| Command | Action |
 |---|---|
-| `decode(text)` / `encode(text)` | Reverses a string. The pair intentionally use the same operation. |
-| `rot(text, n)` | ROT-N letter shift; punctuation and case are preserved. |
-| `caesar(text, n)` | Caesar shift (same underlying operation as `rot`). |
-| `hash(text)` | SHA-256 hex digest of the string form of a value. |
-| `to_hex(text)` / `from_hex(hex)` | UTF-8 text to/from hexadecimal. |
-| `to_binary(n)` / `from_binary(bits)` | Integer to/from binary notation. |
-| `morse(text)` | Encodes letters and digits as Morse code. |
-| `easter_egg(key)` / `tea()` | Secret crumb-trail response and a well-earned cuppa. |
-| `is_prime(n)` | Tests whether an integer is prime. |
-| `factors(n)` | Returns positive factors of a non-zero integer. |
-| `cube_check(moves)` | Checks move-token spelling and adjacent inverse cancellation. |
-| `cube_apply(moves)` | Alias for `cube_check`; it does not model cube state. |
-| `scan_lab(target)` | Returns a canned, fictional scan report. No network traffic. |
-| `port_status(port)` | Returns a canned status for a handful of demo ports. |
-| `hint(topic)` | Gives a nudge for `cube`, `crypto`, `logic` or `pentest`. |
-| `help()` | Returns the built-in function overview. |
-| `range(start, stop[, step])` | Makes a list of integers. |
-| `len`, `str`, `int`, `float`, `type` | Basic inspection and conversion. |
-| `abs`, `min`, `max`, `sum`, `round`, `sqrt`, `factorial` | Maths helpers. |
-| `random_int(a, b)` | Random integer in the inclusive range. |
-| `join(list[, separator])`, `split(text[, separator])`, `contains(a,b)` | Small string/list helpers. |
+| `:help` | Show language and REPL help |
+| `:vars` | Inspect global bindings |
+| `:trace` | Toggle execution tracing |
+| `:journal` | Show journal entries |
+| `:achievements` | Show discoveries |
+| `:reset` | Start a fresh in-memory session |
+| `:quit` / `:q` | Exit |
 
-Example cipher exercise:
+The interpreter enforces a step limit to prevent accidental infinite loops. Use `--max-steps` to change it. The trace is an execution trace, not a full interactive debugger: breakpoints, stepping controls and call-stack UI remain future work.
 
-```toast
-let coded = "Gur synt vf va gur sbhegu sbk."
-let decoded = rot(coded, 13)
-tnirp(decoded)
-tnirp("Fingerprint: " + hash(decoded))
+## 🧱 Architecture
+
+```text
+.toast source
+    │
+    ▼
+Lexer ── tokens with source locations
+    │
+    ▼
+Parser ── Toast AST
+    │
+    ▼
+Tree-walking interpreter
+    ├── Toast values / scopes / function closures
+    ├── execution budget and tracing
+    └── explicit Toast standard-library modules
+          ├── crypto
+          ├── math + logic
+          ├── cube
+          └── simulated pentest labs
 ```
 
-Example cube notation exercise:
-
-```toast
-let check = cube_check("R R' U U' F2")
-tnirp(check["valid"])
-tnirp(check["solved_by_cancellation"])
-```
-
-**Cube limitation:** this is not a Rubik's Cube simulator or solver. It validates a small set of standard face/slice/rotation move tokens and detects immediately adjacent inverse pairs. It does not reduce all equivalent move sequences or calculate cube permutations.
-
-## 🛡️ Security-lab boundaries
-
-The security-themed functions are intentionally harmless demonstrations. `scan_lab()` and `port_status()` return hard-coded illustrative data; they do not open sockets, resolve hostnames, scan devices or contact the supplied target. The default address uses the documentation-only `192.0.2.0/24` range. Toast has no shell, filesystem, process-execution or network-access builtin.
-
-This is a learning toy, not a penetration-testing framework. Keep real security testing inside systems and environments where you have explicit permission.
+The interpreter is intentionally tree-walking rather than bytecode-based. A bytecode VM is a sensible future experiment, not a requirement for Toast to be its own language. The implementation uses Python, just as many language runtimes are implemented in another language; the language semantics are Toast's own.
 
 ## 🧪 Tests
 
-From the repository root:
-
 ```bash
-python -m unittest discover -s tests -v
+python -m pip install pytest
+pytest -q
 ```
 
-## 🗂️ Project layout
+The test suite covers tokenisation, parsing, scope and functions, control flow, type rules, crypto helpers, cube move/state invariants, safe simulated labs and the backwards-print Easter egg.
 
-```text
-toasted-traveller/
-├── examples/
-│   ├── hello.toast
-│   ├── puzzle.toast
-│   ├── cube.toast
-│   └── lab.toast
-├── src/toasted_traveller/
-│   ├── __init__.py
-│   ├── __main__.py
-│   ├── cli.py
-│   ├── errors.py
-│   ├── interpreter.py
-│   ├── lexer.py
-│   └── parser.py
-├── tests/test_language.py
-├── LICENSE
-├── pyproject.toml
-└── README.md
-```
+## 🗺️ Roadmap
 
-## 🧱 Current limits (by design)
+- [x] Independent lexer, parser, AST and interpreter semantics
+- [x] REPL, CLI, trace output and bounded execution
+- [x] Core values, maps, lists, functions, closures and loops
+- [x] Crypto, maths, matrices, logic and encoding tools
+- [x] 3×3 cubie state, move engine, scramble/inverse/simplify and known-scramble verification
+- [x] Fictional pentest targets and challenge catalogue
+- [x] Journal, achievements and Easter eggs
+- [ ] Full beginner layer-by-layer / two-phase solver for arbitrary legal cube states
+- [ ] 2×2, 4×4 and mirror-cube models
+- [ ] Interactive breakpoints, step/next/continue and call-stack inspection
+- [ ] More authored forensics, web, password-audit and privilege-escalation challenge chains
+- [ ] User-defined modules and package manager
+- [ ] Optional bytecode VM and disassembler
 
-Toast aims to be understandable and hackable, not feature-complete. It currently has no classes, modules/imports, dictionaries as a literal syntax, file I/O, network I/O, package manager, static type system or debugger. Error messages are intentionally lightweight. The interpreter is written in Python and is best treated as a sandboxed toy for trusted source code, not as a hardened hostile-code execution environment.
+## 🔐 Safety and scope
 
-## 🌱 Ideas for a future version
-
-- A proper cube-state model and scramble/solve challenges.
-- More cipher puzzles (Vigenère, substitution, frequency analysis).
-- A tiny logic-gate / boolean-circuit playground.
-- A puzzle scorecard and unlockable Easter eggs.
-- Better source locations, tracebacks and a `--trace` mode.
-- A bytecode/VM layer if the language grows beyond its cosy little beginnings.
+Toasted Traveller is a learning toy. Its pentest lab is intentionally simulated and inert. Do not interpret the sample results as evidence about real systems. For real security testing, obtain explicit authorisation and use dedicated tools in a controlled environment.
 
 ## 📜 Licence
 

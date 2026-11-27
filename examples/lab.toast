@@ -1,10 +1,6 @@
-# A safe, fictional lab. scan_lab() never sends packets or contacts a host.
-let report = scan_lab("192.0.2.42")
-tnirp("LAB REPORT")
-tnirp("Target: " + report["target"])
-tnirp("Mode: " + report["mode"])
-tnirp("Open (simulated): " + str(report["open"]))
-tnirp("Filtered (simulated): " + str(report["filtered"]))
-tnirp("Closed (simulated): " + str(report["closed"]))
-tnirp(report["note"])
-tnirp("Port 443: " + port_status(443))
+# Fictional target data only. No packets are sent.
+toast report = pentest.scan("training-web")
+print("Mode: " + report["mode"])
+print("Target: " + report["address"])
+print("Services: " + str(report["services"]))
+print("Training findings: " + str(pentest.findings("training-web")))

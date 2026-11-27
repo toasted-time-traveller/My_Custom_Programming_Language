@@ -7,6 +7,7 @@ class Node:
     value: object = None
     children: list = None
     line: int = 0
+    column: int = 0
 
 class Parser:
     def __init__(self,tokens): self.t=tokens; self.i=0
@@ -28,11 +29,11 @@ class Parser:
             out.append(self.statement()); self.skip_lines()
         return Node('block',children=out)
     def statement(self):
-        if self.match('LET'):
-            name=self.expect('IDENT','Expected variable name').value; self.expect('='); e=self.expression(); return Node('let',name,[e])
+        if self.match('LET','TOAST'):
+            tok=self.expect('IDENT','Expected variable name'); name=tok.value
+            self.expect('='); return Node('let',name,[self.expression()],tok.line,tok.column)
         if self.match('IF'):
-            cond=self.expression(); yes=self.block(); no=None
-            self.skip_lines()
+            cond=self.expression(); yes=self.block(); no=None; self.skip_lines()
             if self.match('ELSE'):
                 if self.match('IF'):
                     c=self.expression(); b=self.block(); no=Node('if',children=[c,b,None])
@@ -40,18 +41,20 @@ class Parser:
             return Node('if',children=[cond,yes,no])
         if self.match('WHILE'):
             cond=self.expression(); return Node('while',children=[cond,self.block()])
+        if self.match('FOR'):
+            name=self.expect('IDENT','Expected loop variable').value; self.expect('IN'); iterable=self.expression(); return Node('for',name,[iterable,self.block()])
         if self.match('FN'):
             name=self.expect('IDENT').value; self.expect('('); params=[]
             if not self.check(')'):
                 params.append(self.expect('IDENT').value)
                 while self.match(','): params.append(self.expect('IDENT').value)
-            self.expect(')'); body=self.block(); return Node('fn',name,[params,body])
+            self.expect(')'); return Node('fn',name,[params,self.block()])
         if self.match('RETURN'):
             return Node('return',children=[None if self.check('NEWLINE',';','}') else self.expression()])
         if self.match('BREAK'): return Node('break')
         if self.match('CONTINUE'): return Node('continue')
         if self.check('{'): return self.block()
-        expr=self.expression(); return Node('expr',children=[expr])
+        return Node('expr',children=[self.expression()])
     def block(self):
         self.expect('{','Expected { to begin block'); out=[]; self.skip_lines()
         while not self.check('}','EOF'):
@@ -60,29 +63,38 @@ class Parser:
     PRECEDENCE={'OR':1,'AND':2,'==':3,'!=':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6}
     def expression(self,minp=0):
         tok=self.advance()
-        if tok.kind in ('NUMBER','STRING'): left=Node('literal',tok.value,line=tok.line)
-        elif tok.kind in ('TRUE','FALSE','NULL'): left=Node('literal',{'TRUE':True,'FALSE':False,'NULL':None}[tok.kind])
-        elif tok.kind=='IDENT': left=Node('var',tok.value)
-        elif tok.kind in ('-','NOT'): left=Node('unary',tok.kind,[self.expression(7)])
+        if tok.kind in ('NUMBER','STRING'): left=Node('literal',tok.value,line=tok.line,column=tok.column)
+        elif tok.kind in ('TRUE','FALSE','NULL'): left=Node('literal',{'TRUE':True,'FALSE':False,'NULL':None}[tok.kind],line=tok.line,column=tok.column)
+        elif tok.kind=='IDENT': left=Node('var',tok.value,line=tok.line,column=tok.column)
+        elif tok.kind in ('-','NOT'): left=Node('unary',tok.kind,[self.expression(7)],tok.line,tok.column)
         elif tok.kind=='(': left=self.expression(); self.expect(')')
         elif tok.kind=='[':
             vals=[]
             if not self.check(']'):
                 vals.append(self.expression())
                 while self.match(','): vals.append(self.expression())
-            self.expect(']'); left=Node('list',children=vals)
+            self.expect(']'); left=Node('list',children=vals,line=tok.line,column=tok.column)
+        elif tok.kind=='{':
+            pairs=[]
+            if not self.check('}'):
+                while True:
+                    key=self.expression(); self.expect(':'); val=self.expression(); pairs.append((key,val))
+                    if not self.match(','): break
+            self.expect('}'); left=Node('map',children=pairs,line=tok.line,column=tok.column)
         else: raise ParseError(f"Expected expression, got {tok.kind} at {tok.line}:{tok.column}")
         while True:
             if self.check('['):
                 self.advance(); index=self.expression(); self.expect(']'); left=Node('index',children=[left,index]); continue
+            if self.check('.'):
+                self.advance(); name=self.expect('IDENT','Expected property name after .'); left=Node('member',name.value,[left],name.line,name.column); continue
             if self.check('('):
                 self.advance(); args=[]
                 if not self.check(')'):
                     args.append(self.expression())
                     while self.match(','): args.append(self.expression())
                 self.expect(')'); left=Node('call',children=[left,*args]); continue
-            if self.check('=') and minp<=0 and left.kind=='var':
-                self.advance(); left=Node('assign',left.value,[self.expression()]); continue
+            if self.check('=') and minp<=0 and left.kind in ('var','index'):
+                self.advance(); left=Node('assign',left.value,[left,self.expression()]) if left.kind=='index' else Node('assign',left.value,[self.expression()]); continue
             op=self.cur().kind; prec=self.PRECEDENCE.get(op,-1)
             if prec<minp: break
             self.advance(); right=self.expression(prec+1); left=Node('binary',op,[left,right])

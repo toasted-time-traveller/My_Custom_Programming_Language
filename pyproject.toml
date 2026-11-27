@@ -4,17 +4,22 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toasted-traveller"
-version = "0.1.0"
-description = "A tiny, playful programming language for puzzles, logic and simulated security labs."
+version = "0.2.0"
+description = "An independent toy language for cryptography, maths, cube puzzles and simulated security labs."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = {text = "MIT"}
-authors = [{name = "toasted-traveller contributors"}]
-keywords = ["toy-language", "interpreter", "puzzles", "cybersecurity", "rubiks-cube"]
+authors = [{name = "Toasted Traveller contributors"}]
+keywords = ["toy-language", "interpreter", "cryptography", "puzzles", "rubiks-cube", "cybersecurity"]
 classifiers = ["Programming Language :: Python :: 3", "Environment :: Console", "Topic :: Education"]
+dependencies = []
 
 [project.scripts]
 toast = "toasted_traveller.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -8,7 +8,7 @@ class Token:
     line: int
     column: int
 
-KEYWORDS = {w.upper(): w.upper() for w in ('let','if','else','while','fn','return','true','false','null','and','or','not','break','continue')}
+KEYWORDS = {w.upper(): ('FN' if w == 'bake' else w.upper()) for w in ('let','toast','if','else','while','for','in','fn','bake','return','true','false','null','and','or','not','break','continue')}
 
 class Lexer:
     def __init__(self, source):
@@ -43,7 +43,7 @@ class Lexer:
             two=c+self.peek(1)
             if two in ('==','!=','<=','>=','->'):
                 self.advance(); self.advance(); self.add(two,two,line,col); continue
-            if c in '+-*/%(){}[],;=<>':
+            if c in '+-*/%(){}[],;=<>.:':
                 self.advance(); self.add(c,c,line,col); continue
             raise LexError(f"Unexpected character {c!r} at {line}:{col}")
         self.add('EOF',None,self.line,self.col)

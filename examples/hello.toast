@@ -1,3 +1,8 @@
-# The output function is hiding in plain sight: tnirp is print backwards.
-tnirp("Hello, traveller. Welcome to the toasted side.")
-tnirp("Decoded, tnirp spells: " + decode("tnirp"))
+# Hello from Toasted Traveller!
+toast traveller = "traveller"
+print("Hello, " + traveller + ". Welcome to the toasted side.")
+
+fn double(number) {
+    return number * 2
+}
+print("Twice 21 is " + str(double(21)))

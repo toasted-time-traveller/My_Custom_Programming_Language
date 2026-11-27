@@ -1,0 +1,55 @@
+# Toast Language Specification (0.2)
+
+This document defines the implemented surface syntax and runtime behaviour.
+
+## Source model
+
+- UTF-8 source text; `.toast` file extension.
+- `#` begins a line comment.
+- Newlines and `;` separate statements; braces delimit blocks.
+- Identifiers begin with a letter or `_`; subsequent characters may be letters, digits or `_`.
+- Strings use single or double quotes and support `\\n`, `\\t`, `\\r`, `\\\\`, `\\"` and `\\'` escapes.
+- Numeric literals are decimal integers or decimal fractions.
+
+## Grammar sketch
+
+```ebnf
+program       = { statement, separators } ;
+statement     = declaration | function | conditional | while_loop | for_loop
+              | return_stmt | break_stmt | continue_stmt | block | expression ;
+declaration   = ("let" | "toast"), identifier, "=", expression ;
+function      = ("fn" | "bake"), identifier, "(", [parameters], ")", block ;
+parameters    = identifier, { ",", identifier } ;
+conditional   = "if", expression, block, ["else", (block | conditional)] ;
+while_loop    = "while", expression, block ;
+for_loop      = "for", identifier, "in", expression, block ;
+return_stmt   = "return", [expression] ;
+block         = "{", { statement, separators }, "}" ;
+```
+
+Expressions support list literals `[a, b]`, map literals `{"key": value}`, calls, indexing, standard-library member access, unary `-`/`not`, and binary operators.
+
+## Operator precedence (high to low)
+
+| Precedence | Operators |
+|---:|---|
+| 7 | unary `-`, `not` |
+| 6 | `*`, `/`, `%` |
+| 5 | `+`, `-` |
+| 4 | `<`, `>`, `<=`, `>=` |
+| 3 | `==`, `!=` |
+| 2 | `and` |
+| 1 | `or` |
+| 0 | assignment `=` |
+
+## Values and rules
+
+Toast values are `number`, `string`, `boolean`, `null`, `list`, `map` and `function`. `+` combines two numbers, two strings or two lists. `-`, `*`, `/`, `%` require numbers. Equality compares values. Boolean `and` and `or` short-circuit and return booleans. Falsey values are `null`, `false`, numeric zero and the empty string; empty lists/maps are truthy. Blocks create child scopes; assignment updates the nearest existing binding. Functions use lexical closures. `for` iterates list items, string characters or map keys.
+
+## Runtime constraints
+
+The interpreter counts execution steps and stops at the configured limit. Built-ins validate selected input sizes. Toast has no general-purpose file, process, import, reflection or network APIs. The only persistence function is explicit `save_journal()`, which writes `.toast-journal.json` in the current working directory.
+
+## Implementation boundary
+
+The lexer, parser, AST and evaluator are implemented in Python, but Toast source is parsed and evaluated under Toast's own rules. No Toast source is passed to Python `eval()` or `exec()`. This tree-walking interpreter is a distinct interpreted language; a bytecode compiler/VM is an optional future backend.

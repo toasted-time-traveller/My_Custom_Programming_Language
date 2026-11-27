@@ -1,7 +1,11 @@
-# A small breadcrumb trail. Not every clue is meant to be obvious.
-tnirp("A traveller should always carry tea.")
-tnirp(tea())
-tnirp("Morse for TOAST: " + morse("TOAST"))
-tnirp("Hex for toast: " + to_hex("toast"))
-tnirp("Binary 42: " + to_binary(42))
-tnirp(easter_egg("crumb"))
+# The backwards baker is hiding in plain sight.
+tnirp("!olleH")
+print(unwrap("!olleH"))
+print(secret("crumb"))
+print(secret("42"))
+print(secret("tea"))
+crumb("I found the backwards baker.")
+print(crumbs())
+print(achievements())
+# Saving is explicit; this writes .toast-journal.json in the current directory.
+print(save_journal())

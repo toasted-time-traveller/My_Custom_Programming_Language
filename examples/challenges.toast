@@ -1,0 +1,9 @@
+# Small offline challenge workflow.
+print(pentest.challenges())
+toast card = pentest.challenge("web-01")
+print(card["scenario"])
+print("Hint: " + pentest.hint("web-01", 1))
+toast result = pentest.submit("web-01", "directory listing")
+print(result)
+print("Score: " + str(pentest.score()))
+print(pentest.report("training-web"))

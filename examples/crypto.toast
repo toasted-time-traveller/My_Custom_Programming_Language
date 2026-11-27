@@ -1,0 +1,7 @@
+# A little cryptography kitchen.
+toast ciphertext = "Gur synt vf va gur sbhegu sbk."
+print("ROT13: " + crypto.rot(ciphertext, 13))
+print("SHA-256: " + crypto.sha256("toast"))
+print("Base64: " + crypto.base64_encode("crumb trail"))
+print("Morse: " + crypto.morse("TOAST"))
+print("Caesar candidates: " + str(crypto.caesar_crack("Khoor, zruog!")[0]))

@@ -1,1 +1,2 @@
-__version__ = '0.1.0'
+"""Toasted Traveller — a small interpreted language for puzzles and safe security labs."""
+__version__ = '0.2.0'
