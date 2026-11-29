@@ -327,3 +327,13 @@ def standard_library():
     lib=_PREVIOUS_STANDARD_LIBRARY_4()
     lib['math']['factorial']=safe_factorial
     return lib
+
+# Security-first domain modules. Kept separate from the core language runtime so
+# adapters and analyzers can be tested independently.
+from .security import standard_security_library
+_previous_standard_library = standard_library
+def standard_library():
+    library = _previous_standard_library()
+    for module_name, members in standard_security_library().items():
+        library.setdefault(module_name, {}).update(members)
+    return library

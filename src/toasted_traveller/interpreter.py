@@ -64,7 +64,7 @@ class Interpreter:
             if str(name) in self.globals.values:del self.globals.values[str(name)];return True
             return False
         def trace_toggle():self.trace=not self.trace;return self.trace
-        def help_text():return 'Toast language: toast/let, fn, if/else, while, for/in, return, break, continue, lists, maps, indexing, modules. Modules: math, crypto, cube, pentest, logic, string, binary. Easter eggs: tnirp(), unwrap(), secret(), tea().'
+        def help_text():return 'Toast language: toast/let, fn, if/else, while, for/in, return, break, continue, lists, maps, indexing, modules. Modules: security, recon, web, password, exploit, privilege, forensics, network, stego, opsec, pentest, crypto, math, cube, logic, string, binary. Easter eggs: tnirp(), unwrap(), secret(), tea().'
         builtins={
           'print':normal_print,'tnirp':backwards_print,'unwrap':unwrap,'decode':unwrap,'encode':lambda s:str(s)[::-1],
           'str':self.stringify,'int':self.to_int,'float':self.to_float,'bool':self.truthy,'type':self.type_name,

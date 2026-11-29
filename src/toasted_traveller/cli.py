@@ -4,7 +4,7 @@ from .parser import Parser
 from .interpreter import Interpreter
 from .errors import ToastedError
 
-VERSION='0.2.0'
+VERSION='0.3.0'
 BANNER=r'''  _____ _____ _____ _____ _____ _____    _____ _____ _____ _____ _____ _____
  |_   _|  _  |  _  |  ___|_   _|_   _|  |_   _|   __| __  | __  |   | |   __|
    | | |     |   __|  _|   | |   | |      | | |   __|    -|    -| | | |__   |
@@ -42,7 +42,7 @@ def repl():
         except ToastedError as e:print(f'  [toast] {e}')
 
 def main():
-    p=argparse.ArgumentParser(prog='toast',description='Toasted Traveller — a tiny language for puzzles, logic and simulated security labs.')
+    p=argparse.ArgumentParser(prog='toast',description='Toasted Traveller — a security-first language for assessments, analysis, puzzles and labs.')
     p.add_argument('file',nargs='?',help='A .toast source file; omit for the REPL')
     p.add_argument('--version',action='version',version=f'toasted-traveller {VERSION}')
     p.add_argument('--trace',action='store_true',help='show interpreter execution trace')

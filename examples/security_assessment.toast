@@ -1,0 +1,19 @@
+# A repeatable offline assessment workflow.
+# Target and scope are data objects; no network activity occurs in this example.
+let target = security.target("Training web", "192.0.2.10", "Fictional documentation-range host")
+let scope = security.scope("Local training scope", ["192.0.2.0/24"], false, "Offline demo")
+
+print("Target:")
+print(target)
+print("Inside declared scope:")
+print(security.in_scope("192.0.2.10", scope))
+
+# Analyze supplied response headers rather than contacting a website.
+let headers = {"server": "ExampleServer/1.0", "content-type": "text/html"}
+let findings = web.headers(headers)
+let report = security.report("Toast demo assessment", target, findings, [])
+print("Findings:")
+for item in report["findings"] {
+    print(item["severity"] + ": " + item["title"])
+}
+print(security.report_markdown(report))

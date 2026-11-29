@@ -1,0 +1,8 @@
+# Offline security analysis helpers.
+print(password.identify_hash("5f4dcc3b5aa765d61d8327deb882cf99"))
+print(password.audit("correct horse battery staple"))
+print(exploit.catalog())
+print(privilege.linux_checklist())
+
+let events = [{"timestamp": "2026-01-01T10:00:00Z", "message": "sshd: Failed password for test"}, {"timestamp": "2026-01-01T10:01:00Z", "message": "sudo: user ran command"}]
+print(opsec.review(events))

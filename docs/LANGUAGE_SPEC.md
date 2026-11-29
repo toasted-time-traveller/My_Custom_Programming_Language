@@ -1,4 +1,4 @@
-# Toast Language Specification (0.2)
+# Toast Language Specification (0.3)
 
 This document defines the implemented surface syntax and runtime behaviour.
 
@@ -53,3 +53,7 @@ The interpreter counts execution steps and stops at the configured limit. Built-
 ## Implementation boundary
 
 The lexer, parser, AST and evaluator are implemented in Python, but Toast source is parsed and evaluated under Toast's own rules. No Toast source is passed to Python `eval()` or `exec()`. This tree-walking interpreter is a distinct interpreted language; a bytecode compiler/VM is an optional future backend.
+
+## Standard-library modules (0.3)
+
+In addition to the original `math`, `crypto`, `cube`, `logic`, `string`, `binary`, `pentest` and `puzzle` capabilities, the security-first release exposes `security`, `recon`, `web`, `password`, `exploit`, `privilege`, `forensics`, `network`, `stego` and `opsec`. These are explicit Toast module namespaces. External adapters are optional and may require separately installed tools; see `README.md` and `SECURITY_MODEL.md` for their exact boundaries.

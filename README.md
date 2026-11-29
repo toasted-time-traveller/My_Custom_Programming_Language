@@ -259,3 +259,78 @@ Toasted Traveller is a learning toy. Its pentest lab is intentionally simulated 
 ## 📜 Licence
 
 MIT. See [LICENSE](LICENSE).
+
+---
+
+## 🛡️ Toast becomes security-first (v0.3.0)
+
+Toast now has a dedicated security domain layer. The goal is to make assessments readable, repeatable and evidence-led while keeping the language itself independent of Python semantics. Toast programs use Toast's lexer, parser, AST, values and interpreter; the security modules are explicit standard-library capabilities.
+
+### Security modules
+
+| Module | What it does |
+|---|---|
+| `security` | Creates `Target`, `Scope`, `Finding`, `Evidence` and `Report` records; scope checks and Markdown reports |
+| `recon` | Parses Nmap XML and provides a bounded Nmap service-inventory adapter |
+| `web` | Reviews supplied HTTP headers/text and imports Burp Suite XML issue exports |
+| `password` | Hash-format identification, password quality heuristics and offline candidate verification |
+| `exploit` | Explains common vulnerability classes and their defensive mitigations; no exploit launcher |
+| `privilege` | Linux privilege-escalation review checklist |
+| `forensics` | Event timeline ordering and string extraction, alongside the original sample report |
+| `network` | Bounded `tshark` packet-protocol hierarchy summary for a local capture file |
+| `stego` | Printable-string extraction and basic text inspection helpers |
+| `opsec` | Heuristic review of supplied events for authentication, privilege, persistence and remote-access indicators |
+| `pentest` | Existing fictional training targets, challenge chain, scoring, hints and labyrinth |
+
+### A first security workflow
+
+```toast
+let target = security.target("Training web", "192.0.2.10", "Fictional lab host")
+let scope = security.scope("Training scope", ["192.0.2.0/24"], false, "Offline exercise")
+
+let headers = {
+    "server": "ExampleServer/1.0",
+    "content-type": "text/html"
+}
+let findings = web.headers(headers)
+let report = security.report("Header review", target, findings, [])
+print(security.report_markdown(report))
+```
+
+This example is fully offline. It analyses data supplied to Toast; it does not contact the target.
+
+### Integrations and safety gates
+
+**Nmap:** `recon.inventory(target, scope)` invokes Nmap only when it is installed and the target is contained within a caller-supplied scope created with `authorised=true`. The adapter uses fixed arguments for service inventory (`-sV`, `-T3`, top 1,000 ports, XML output), a 10–300 second timeout, and no caller-provided flags. It does not run NSE scripts, brute-force, exploit, evade or spoof. It is not a substitute for reviewing the scope and obtaining permission.
+
+```toast
+let target = security.target("My lab VM", "192.0.2.10")
+let scope = security.scope("Approved lab", ["192.0.2.0/24"], true, "I own this isolated lab")
+let inventory = recon.inventory(target, scope, 120)
+print(inventory)
+```
+
+**Burp Suite:** export issues from Burp as XML and pass the exported XML text to `web.parse_burp_xml(...)`. Toast does not silently connect to Burp or modify its proxy configuration.
+
+**Wireshark/tshark:** `network.tshark_summary("capture.pcapng")` reads a local capture using `tshark`, limits input to 100 MiB and execution to 60 seconds. It returns a protocol hierarchy summary, not a complete packet analysis.
+
+**Metasploit and exploit research:** Toast provides a vulnerability-concept catalogue and defensive notes, not an automated exploit runner. Existing specialist tools remain responsible for their own execution and safety controls. Toast reports should distinguish imported tool output, static training data and Toast-generated analysis.
+
+### Password and hash work
+
+`password.identify_hash(value)` identifies likely formats by shape only; it cannot prove which algorithm generated a digest. `password.audit(value)` gives a deliberately rough length/character-space estimate and common-password checks, not a reliable crack-time prediction. `password.wordlist_check(hash, candidates, algorithm)` checks a caller-supplied in-memory list against unsalted MD5/SHA-1/SHA-256/SHA-512 digests. It performs no network requests and does not support salted/password-storage formats such as Argon2 or bcrypt.
+
+### Important boundaries
+
+- Live Nmap inventory is **off by default** and requires an explicit authorised scope containing the target. The bounded adapter rejects broad networks (IPv4 wider than `/24`, IPv6 wider than `/120`).
+- Offline parsers and analyzers operate on data the user supplies. A finding is a lead to validate, not proof of a vulnerability or compromise.
+- The interpreter is an educational local runtime, not a hardened sandbox for hostile `.toast` programs. Do not run untrusted source and assume Python-level isolation.
+- The Nmap scope gate is a guardrail, not legal authorisation, and cannot establish ownership. Obtain permission independently before any live test.
+- No stealth, persistence, credential theft, destructive payloads or unauthorised exploitation are implemented.
+
+### New examples
+
+- `examples/security_assessment.toast` — target/scope objects, header review and report generation.
+- `examples/security_analysis.toast` — password review, vulnerability concepts, Linux checklist and event triage.
+
+Run with `toast examples/security_assessment.toast` after installing the project in editable mode.

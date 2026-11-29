@@ -1,14 +1,21 @@
 # Changelog
 
-## 0.2.0 — The proper language release
+## 0.3.0 — Security-first expansion
 
-- Replaced the thin built-in collection with explicit Toast language semantics and namespaced standard-library modules.
-- Added `toast` declarations, `bake` function alias, maps, member access, `for/in`, indexed assignment and strict type rules.
-- Added cryptography/encoding, maths/logic/matrix helpers, 3×3 cubie-state cube engine, known-scramble verification and challenge scoring.
-- Added simulated pentest target packs, findings/remediation reports, challenge hints and points.
-- Added Traveller's Journal, achievements, secret crumbs, explicit journal saving, trace output and REPL inspection commands.
-- Added a broader test suite, language specification, security model, examples and contributor guide.
+- Added security-domain records for targets, explicit scopes, findings, evidence and reports.
+- Added scope validation and a bounded, opt-in Nmap service-inventory adapter with fixed arguments and timeout.
+- Added Nmap XML parsing and Burp Suite XML issue import.
+- Added HTTP response-header and supplied request/response review helpers.
+- Added hash-format identification, password quality heuristics and offline wordlist candidate verification.
+- Added vulnerability-concept catalogue and Linux privilege-escalation review checklist.
+- Added event timeline, printable-string extraction, packet hierarchy via local `tshark`, and heuristic OPSEC/event review.
+- Preserved the original Toast language, crypto/math/cube modules, fictional pentest lab, challenges and Easter eggs.
+- Added security workflow examples and expanded security model documentation.
 
-## 0.1.0 — First crumbs
+## 0.2.0
 
-- Initial lexer, parser, tree-walking interpreter, CLI/REPL and small collection of puzzle and security-themed built-ins.
+- Expanded language features, cryptography, math, cube and simulated lab capabilities.
+
+## 0.1.0
+
+- Initial Toast language and training environment.
