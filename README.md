@@ -234,7 +234,7 @@ python -m pip install pytest
 pytest -q
 ```
 
-The test suite covers tokenisation, parsing, scope and functions, control flow, type rules, crypto helpers, cube move/state invariants, safe simulated labs and the backwards-print Easter egg.
+The test suite covers tokenisation, parsing, scope and functions, control flow, type rules, crypto helpers, cube move/state invariants, safe simulated labs, assessment models and persistence, scope enforcement, report escaping and CLI workflows.
 
 ## 🗺️ Roadmap
 
@@ -334,3 +334,80 @@ print(inventory)
 - `examples/security_analysis.toast` — password review, vulnerability concepts, Linux checklist and event triage.
 
 Run with `toast examples/security_assessment.toast` after installing the project in editable mode.
+
+## 🧭 Toast Security Core (v0.4.0)
+
+The next step is here: Toast now understands security assessment declarations as part of its own language. You can define targets, define explicit allow/deny scope, and create persistent assessment plans without dropping into Python.
+
+### Native assessment syntax
+
+```toast
+target "training-web" {
+    address: "192.0.2.10"
+    description: "Documentation-only example target"
+}
+
+scope "training-scope" {
+    allow: ["192.0.2.0/24"]
+    deny: ["192.0.2.200"]
+    authorised: false
+}
+
+assessment "baseline-review" {
+    target: "training-web"
+    scope: "training-scope"
+    notes: "Initial review plan"
+}
+```
+
+These declarations create validated records. An `assessment` is saved to a local SQLite database; it is a plan, not a scan. No network activity is triggered by declaring a target, scope or assessment.
+
+You can attach findings and evidence through the security module:
+
+```toast
+let note = security.finding("Review note", "info", "manual", "A reviewer recorded this observation.", {}, "Verify it during the authorised assessment.")
+security.assessment_add_finding("baseline-review", note)
+let proof = security.evidence("operator-note", "A note or supplied evidence excerpt.")
+security.assessment_add_evidence("baseline-review", proof)
+```
+
+### Persistent assessments
+
+Assessment data is stored in `~/.toast/assessments.sqlite3`. Set `TOAST_HOME` to use a different state directory (handy for separate projects or test environments).
+
+```bash
+toast assessments list
+toast assessments show <id-or-name>
+toast assessments export <id-or-name> json
+toast assessments export <id-or-name> md
+# Also supported: html and csv
+
+toast assessments status <id-or-name> in_progress
+toast assessments finding-status <id-or-name> <finding-id> remediated
+```
+
+Assessment states are `planned`, `in_progress`, `completed` and `archived`. Finding states are `open`, `accepted`, `remediated` and `false_positive`. HTML exports escape supplied assessment content; CSV exports contain one row per finding.
+
+### Tool diagnostics and adapters
+
+```bash
+toast doctor
+```
+
+The adapter registry currently detects Nmap, tshark and OWASP ZAP installations and exposes their declared capabilities. It is designed for future adapters and does not run arbitrary shell commands. Existing Nmap and tshark analysis functions retain their own bounded execution policies.
+
+### Scope rules
+
+A scope has an explicit allow-list and may also have a deny-list. Denied ranges always win. A target must fit completely inside an allowed range and must not overlap a denied range. Live operations additionally require `authorised: true`; that flag is an assertion supplied by the operator, not independent proof of permission.
+
+### Compatibility
+
+The existing `security.*`, `recon.*`, `web.*`, `password.*`, `forensics.*` and other 0.3.x module APIs remain available. `toasted_traveller.security` is now a compatibility facade while the security implementation moves into `security_core` in stages.
+
+See [`docs/SECURITY_ARCHITECTURE.md`](docs/SECURITY_ARCHITECTURE.md), [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md) for the trust model and [`examples/security_core.toast`](examples/security_core.toast) for a complete runnable example.
+
+## 🧭 0.4.0 — Security Core
+
+This release establishes the security-assessment foundation: native target/scope/assessment declarations, validated security records, SQLite persistence, a tool-adapter registry and multi-format reporting. Assessment declarations create plans only; they do not launch scans. Active adapters must independently revalidate scope immediately before use.
+
+The next planned milestone is **0.5.0 — Reconnaissance & Web Security**, expanding asset discovery, DNS/TLS inspection, web assessment and supported tool integrations.

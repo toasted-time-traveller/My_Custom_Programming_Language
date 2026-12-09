@@ -29,6 +29,21 @@ class Parser:
             out.append(self.statement()); self.skip_lines()
         return Node('block',children=out)
     def statement(self):
+        if self.check('IDENT') and str(self.cur().value).lower() in ('target','scope','assessment'):
+            declaration=self.advance(); declaration_kind=str(declaration.value).lower(); name=self.expect('STRING',f'Expected a quoted {declaration_kind} name')
+            self.expect('{',f'Expected {{ after {declaration_kind} name')
+            properties=[]; self.skip_lines()
+            while not self.check('}','EOF'):
+                key=self.cur()
+                if key.kind != 'IDENT':
+                    raise ParseError(f'Expected a property name at {key.line}:{key.column}')
+                self.advance()
+                self.expect(':',f'Expected : after property {key.value!r}')
+                value=self.expression(); properties.append((key.value,value))
+                if self.match(','): pass
+                self.skip_lines()
+            self.expect('}',f'Expected }} to close {declaration_kind} declaration')
+            return Node('security_decl',declaration_kind,[name.value,properties],declaration.line,declaration.column)
         if self.match('LET','TOAST'):
             tok=self.expect('IDENT','Expected variable name'); name=tok.value
             self.expect('='); return Node('let',name,[self.expression()],tok.line,tok.column)
@@ -86,7 +101,10 @@ class Parser:
             if self.check('['):
                 self.advance(); index=self.expression(); self.expect(']'); left=Node('index',children=[left,index]); continue
             if self.check('.'):
-                self.advance(); name=self.expect('IDENT','Expected property name after .'); left=Node('member',name.value,[left],name.line,name.column); continue
+                self.advance(); name=self.cur()
+                if name.kind != 'IDENT':
+                    raise ParseError(f'Expected property name after . at {name.line}:{name.column}')
+                self.advance(); left=Node('member',name.value,[left],name.line,name.column); continue
             if self.check('('):
                 self.advance(); args=[]
                 if not self.check(')'):

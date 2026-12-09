@@ -17,3 +17,40 @@ The security modules distinguish offline analysis from live activity. `security.
 Burp XML, Nmap XML, supplied HTTP data, event lists and local packet captures are treated as input evidence. Parsers do not establish that a reported issue is exploitable or that a host is compromised. Reports should preserve source and evidence hashes and independently validate all imported findings. `tshark` analysis is capped at 100 MiB and 60 seconds. Password candidate verification is offline, in-memory and restricted to unsalted common digests; it is not a password-storage audit system.
 
 The Nmap and tshark adapters launch external programs with fixed argument lists and `shell=False`; Toast does not expose a general shell, arbitrary subprocess, network socket or arbitrary Python import primitive. Nevertheless, Toast is not a hardened sandbox: malicious `.toast` source and hostile input files should not be treated as isolated.
+
+## v0.4.0 Security Core
+
+The security domain is being migrated into `toasted_traveller.security_core`. The new package contains validated models, scope policy, SQLite persistence and an external-tool adapter registry. `toasted_traveller.security` remains as a compatibility facade for existing 0.3.x programs while legacy analyzers are migrated in later releases.
+
+Toast now supports native declarations:
+
+```toast
+target "training-web" {
+    address: "192.0.2.10"
+    description: "Documentation-only target"
+}
+
+scope "training-scope" {
+    allow: ["192.0.2.0/24"]
+    deny: ["192.0.2.200"]
+    authorised: false
+}
+
+assessment "baseline" {
+    target: "training-web"
+    scope: "training-scope"
+    notes: "Plan only; no network activity"
+}
+```
+
+Target and scope declarations create validated records in the current interpreter environment. An assessment declaration persists a plan in `~/.toast/assessments.sqlite3` (or `$TOAST_HOME/assessments.sqlite3` when configured). Creating a plan never initiates network activity. Scope policy uses an allow-list plus optional deny-list; a denied overlap blocks a target even if it is also allowed. Live adapters must still require explicit authorisation and revalidate scope immediately before execution.
+
+Useful commands:
+
+- `toast doctor` — show whether supported external tools are installed.
+- `toast assessments list` — list saved assessment plans.
+- `toast assessments show <id-or-name>` — inspect a saved assessment.
+- `toast assessments export <id-or-name> json` — export structured JSON.
+- `toast assessments export <id-or-name> md` — export Markdown.
+
+`TOAST_HOME` can point the assessment database and other Toast user state at a dedicated directory, which is useful for isolated projects and tests. Adapter plugins may be installed through the `toasted_traveller.adapters` Python entry-point group; third-party adapters must subclass the documented `Adapter` interface. Adapter discovery does not grant an adapter permission to operate outside a validated scope.

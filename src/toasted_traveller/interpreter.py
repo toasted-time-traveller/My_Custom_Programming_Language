@@ -180,6 +180,31 @@ class Interpreter:
                 try:self.execute(node.children[1],loop_env)
                 except ContinueSignal:continue
                 except BreakSignal:break
+        elif k=='security_decl':
+            from . import security as sec
+            declaration=node.value; name=node.children[0]
+            properties={key:self.evaluate(value,env) for key,value in node.children[1]}
+            if declaration=='target':
+                if 'address' not in properties: raise RuntimeErrorTT(f"Target {name!r} requires an address property")
+                try: record=sec.target(name,properties['address'],properties.get('description',''))
+                except Exception as exc: raise RuntimeErrorTT(str(exc)) from exc
+                env.define(name,record); env.define(f'target_{name}',record)
+                self.output(f"[toast] Target registered: {name} ({record['address']})")
+            elif declaration=='scope':
+                allowed=properties.get('allow',properties.get('allowed',[]))
+                try: record=sec.scope(name,allowed,properties.get('authorised',False),properties.get('notes',''),properties.get('deny',properties.get('denied',[])))
+                except Exception as exc: raise RuntimeErrorTT(str(exc)) from exc
+                env.define(name,record); env.define(f'scope_{name}',record)
+                self.output(f"[toast] Scope registered: {name} ({len(record['allowed'])} allow entries, {len(record.get('denied',[]))} deny entries)")
+            elif declaration=='assessment':
+                target_name=properties.get('target'); scope_name=properties.get('scope')
+                if not isinstance(target_name,str) or not isinstance(scope_name,str): raise RuntimeErrorTT('Assessment requires quoted target and scope names')
+                try: target_record=env.get(target_name); scope_record=env.get(scope_name)
+                except RuntimeErrorTT as exc: raise RuntimeErrorTT(f'Assessment references an unknown target or scope: {exc}') from exc
+                try: record=sec.create_assessment(name,target_record,scope_record,properties.get('notes',''))
+                except Exception as exc: raise RuntimeErrorTT(str(exc)) from exc
+                env.define(f'assessment_{name}',record); env.define('last_assessment',record)
+                self.output(f"[toast] Assessment created: {name} [{record['id']}]")
         elif k=='fn':env.define(node.value,UserFunction(node.value,node.children[0],node.children[1],env))
         elif k=='return':raise ReturnSignal(self.evaluate(node.children[0],env) if node.children[0] else None)
         elif k=='break':raise BreakSignal()

@@ -1,0 +1,28 @@
+# Toast Security Core: declarations create reusable, validated records.
+# This example creates a plan only. It does not send network traffic.
+
+target "training-web" {
+    address: "192.0.2.10"
+    description: "Documentation-only example target"
+}
+
+scope "training-scope" {
+    allow: ["192.0.2.0/24"]
+    deny: ["192.0.2.200"]
+    authorised: false
+    notes: "Replace with an explicitly authorised lab scope before live testing."
+}
+
+assessment "baseline-review" {
+    target: "training-web"
+    scope: "training-scope"
+    notes: "Initial assessment plan created with Toast 0.4.0."
+}
+
+let observation = security.finding("Example service review pending", "info", "assessment-note", "This is a demonstration record, not an observed vulnerability.", {}, "Perform an authorised review and replace this note with verified evidence.")
+security.assessment_add_finding("baseline-review", observation)
+let note = security.evidence("operator-note", "Example plan created; no live test performed.")
+security.assessment_add_evidence("baseline-review", note)
+
+print("Assessment plan created. No active testing was performed.")
+print(security.assessment_get("baseline-review"))
