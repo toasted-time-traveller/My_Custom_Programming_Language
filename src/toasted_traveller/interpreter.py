@@ -96,6 +96,23 @@ class Interpreter:
                     self.nightmare_mode=True;self.achievements.add('nightmare-awakened');return 'Nightmare mode enabled. Advanced challenge rewards are doubled.'
                 items['nightmare']=nightmare
             builtins[name]=ToastModule(name,items)
+        # Toast 0.5.0 reconnaissance and web-security namespaces.
+        from .security_core import recon as recon_tools
+        recon_items = dict(stdlib.standard_library()['recon'])
+        recon_items.update({
+            'dns_lookup': recon_tools.dns_lookup,
+            'tls_inspect': recon_tools.tls_inspect,
+            'parse_nmap_xml': __import__('toasted_traveller.security_core.legacy', fromlist=['parse_nmap_xml']).parse_nmap_xml,
+        })
+        builtins['recon'] = ToastModule('recon', recon_items)
+        builtins['web'] = ToastModule('web', {
+            'headers': stdlib.standard_library()['web']['headers'],
+            'review': stdlib.standard_library()['web']['review'],
+            'url_review': recon_tools.url_review,
+            'cookie_review': recon_tools.cookie_review,
+            'openapi_review': recon_tools.openapi_review,
+            'parse_burp_xml': stdlib.standard_library()['web']['parse_burp_xml'],
+        })
         for k,v in builtins.items():self.globals.define(k,v)
     @staticmethod
     def stringify(v):

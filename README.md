@@ -411,3 +411,47 @@ See [`docs/SECURITY_ARCHITECTURE.md`](docs/SECURITY_ARCHITECTURE.md), [`docs/SEC
 This release establishes the security-assessment foundation: native target/scope/assessment declarations, validated security records, SQLite persistence, a tool-adapter registry and multi-format reporting. Assessment declarations create plans only; they do not launch scans. Active adapters must independently revalidate scope immediately before use.
 
 The next planned milestone is **0.5.0 — Reconnaissance & Web Security**, expanding asset discovery, DNS/TLS inspection, web assessment and supported tool integrations.
+
+## 🧭 Reconnaissance & web security (0.5.0)
+
+The 0.5.0 security toolkit adds practical reconnaissance and web-review helpers.
+The static analyzers work entirely on data you provide; DNS and TLS checks are
+explicitly opt-in and require an allow-listed domain plus an authorisation
+assertion.
+
+```toast
+# Offline URL review — no request is sent.
+let url_report = web.url_review("https://lab.example.test/login?next=/home")
+print(url_report)
+
+# Review supplied Set-Cookie values; cookie values are never returned.
+let cookies = web.cookie_review(["session=redacted; Path=/; HttpOnly; Secure; SameSite=Lax"])
+print(cookies)
+
+# Review an OpenAPI JSON document (pass a parsed map or JSON string).
+let api = web.openapi_review({"openapi": "3.1.0", "info": {"title": "Training API"}, "paths": {"/health": {"get": {"responses": {"200": {"description": "OK"}}}}}})
+print(api)
+```
+
+Opt-in DNS and TLS helpers:
+
+```toast
+# Only use domains you are authorised to assess.
+let dns = recon.dns_lookup("api.lab.example.test", ["lab.example.test"], true)
+print(dns)
+let certificate = recon.tls_inspect("api.lab.example.test", ["lab.example.test"], true)
+print(certificate)
+```
+
+`recon.dns_lookup` performs system A/AAAA resolution. `recon.tls_inspect` makes a
+TLS handshake to inspect the peer certificate; it does not send HTTP requests.
+Both fail closed unless the hostname matches the explicit domain allow-list.
+The `true` value is an operator assertion, not proof of permission. Do not use
+these helpers against domains you do not own or have explicit permission to test.
+
+`web.url_review`, `web.cookie_review`, and `web.openapi_review` are static
+analyzers: they do not fetch URLs, validate live authentication, or prove that
+an API enforces its declared security scheme. The existing `recon.inventory`
+Nmap helper remains a bounded IP/CIDR-scope-gated service inventory. Burp XML
+is supported as an import format; ZAP is detected by `toast doctor`, but a live
+ZAP API integration is not yet implemented.

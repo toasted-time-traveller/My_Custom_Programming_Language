@@ -1,0 +1,19 @@
+# Toasted Traveller 0.5.0 — offline web-security review
+# All examples below operate on supplied data; no network traffic is generated.
+
+let url_result = web.url_review("http://training.example.test/login?api_key=demo-value")
+print("URL review:")
+print(url_result)
+
+let cookie_result = web.cookie_review(["session=redacted; Path=/; HttpOnly; Secure; SameSite=Lax", "legacy=redacted; Path=/"])
+print("Cookie review:")
+print(cookie_result)
+
+let api_spec = {"openapi": "3.1.0", "info": {"title": "Training API"}, "paths": {"/health": {"get": {"responses": {"200": {"description": "OK"}}}}, "/users": {"post": {"responses": {"201": {"description": "Created"}}}}}}
+print("OpenAPI review:")
+print(web.openapi_review(api_spec))
+
+# DNS/TLS are intentionally not invoked by this offline example.
+# For an authorised domain, use:
+# recon.dns_lookup("api.lab.example.test", ["lab.example.test"], true)
+# recon.tls_inspect("api.lab.example.test", ["lab.example.test"], true)

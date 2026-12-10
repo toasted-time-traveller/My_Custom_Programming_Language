@@ -53,3 +53,20 @@ Assessment records are stored in SQLite under `TOAST_HOME` (default `~/.toast`).
 The CLI supports listing, inspecting, changing assessment status, changing finding status, and exporting records as JSON, Markdown, HTML or CSV. HTML exports escape all assessment-controlled strings. Finding states are `open`, `accepted`, `remediated` and `false_positive`; assessment states are `planned`, `in_progress`, `completed` and `archived`.
 
 Third-party adapters are discovered through the `toasted_traveller.adapters` Python entry-point group. An adapter must subclass `security_core.Adapter`, declare its capabilities and own its argument construction. Merely registering or discovering an adapter does not grant permission to perform live activity. Every active adapter must independently validate the current Target and Scope immediately before execution.
+
+## Reconnaissance and web analysis (0.5.0)
+
+The `recon` namespace adds `dns_lookup(host, allowed_domains, authorised)` and
+`tls_inspect(host, allowed_domains, authorised, port, timeout)`. Both require an
+explicit `authorised=true` assertion and a hostname contained by a domain
+allow-list (including label-boundary validation). DNS performs system A/AAAA
+resolution only. TLS performs a certificate-verified handshake only; it does not
+send an HTTP request, enumerate ports, follow redirects or crawl a site. The
+operator's assertion is not independent proof of permission.
+
+The `web` namespace adds offline `url_review`, `cookie_review`, and
+`openapi_review` helpers. They inspect supplied strings/maps and do not contact
+the described service. Cookie values are omitted from results. OpenAPI review
+checks declared security requirements and basic structural issues; a declared
+security scheme is not proof of effective enforcement. Existing Nmap inventory
+remains a bounded, separately gated integration.

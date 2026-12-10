@@ -42,3 +42,12 @@
 - Added JSON, Markdown, HTML and CSV report exports. HTML output escapes assessment-supplied content.
 - Preserved the 0.3.x security module API through a compatibility facade.
 - Expanded automated tests for model validation, scope boundaries, persistence, exports and CLI workflows.
+
+## 0.5.0 — Reconnaissance & Web Security
+
+- Added an opt-in DNS resolver helper with explicit domain allow-list and authorisation gates.
+- Added TLS certificate inspection using the system trust store; it performs a TLS handshake only and sends no HTTP request.
+- Added offline URL hygiene, Set-Cookie attribute, and OpenAPI JSON structural reviews.
+- Exposed the new helpers through Toast's `recon` and `web` namespaces while retaining the existing Nmap inventory, XML parser, web header review, request/response review and Burp XML import helpers.
+- Added regression tests for authorisation gates, domain-boundary checks, secret-safe cookie output, URL parsing and OpenAPI review.
+- DNS and TLS operations are opt-in; static analyzers remain offline. No ZAP API integration or active web crawler is claimed in this release.

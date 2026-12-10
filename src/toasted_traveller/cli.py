@@ -4,7 +4,7 @@ from .parser import Parser
 from .interpreter import Interpreter
 from .errors import ToastedError
 
-VERSION='0.4.0'
+VERSION='0.5.0'
 BANNER=r'''  _____ _____ _____ _____ _____ _____    _____ _____ _____ _____ _____ _____
  |_   _|  _  |  _  |  ___|_   _|_   _|  |_   _|   __| __  | __  |   | |   __|
    | | |     |   __|  _|   | |   | |      | | |   __|    -|    -| | | |__   |

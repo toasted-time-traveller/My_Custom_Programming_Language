@@ -4,7 +4,7 @@ def test_cli_version(capsys):
     import pytest
     with pytest.raises(SystemExit) as exc: main(['--version'])
     assert exc.value.code==0
-    assert '0.4.0' in capsys.readouterr().out
+    assert '0.5.0' in capsys.readouterr().out
 
 def test_cli_assessment_commands(tmp_path,monkeypatch,capsys):
     monkeypatch.setenv('TOAST_HOME',str(tmp_path))
