@@ -1,0 +1,4 @@
+fn solve(codes) {
+    let key = codes[0] ^ "t".bytes()[0]
+    return from_bytes([c ^ key for c in codes])
+}

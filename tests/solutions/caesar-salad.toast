@@ -1,0 +1,3 @@
+fn solve(text, crib) {
+    return 0..25 |> map(n => crypto.rot(text, n)) |> find(t => crib in t.lower())
+}

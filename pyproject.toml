@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "toasted-traveller"
-version = "0.5.0"
-description = "A security-focused interpreted language for authorised assessments, analysis, cryptography and labs."
+dynamic = ["version"]
+description = "A security-focused programming language with enforced scopes, tracked evidence and a sense of humour."
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = "MIT"
 authors = [{name = "Toasted Traveller contributors"}]
 keywords = ["toy-language", "interpreter", "cryptography", "puzzles", "rubiks-cube", "cybersecurity"]
 classifiers = ["Programming Language :: Python :: 3", "Environment :: Console", "Topic :: Education"]
@@ -16,6 +16,9 @@ dependencies = []
 
 [project.scripts]
 toast = "toasted_traveller.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "toasted_traveller.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

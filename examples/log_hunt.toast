@@ -1,0 +1,49 @@
+# Offline log triage: find brute-force attempts and write them up with evidence.
+# toast examples/log_hunt.toast --allow-read=examples --report hunt.html
+
+const THRESHOLD = 3
+let lines = fs.lines("examples/data/auth.log") if fs_allowed() else sample()
+
+fn fs_allowed() {
+    try {
+        return fs.exists("examples/data/auth.log")
+    } catch {
+        return false
+    }
+}
+
+fn sample() {
+    return [
+        "2026-12-29T10:00:01Z sshd: Failed password for root from 203.0.113.7",
+        "2026-12-29T10:00:02Z sshd: Failed password for root from 203.0.113.7",
+        "2026-12-29T10:00:03Z sshd: Failed password for admin from 203.0.113.7",
+        "2026-12-29T10:00:09Z sshd: Accepted password for admin from 203.0.113.7",
+        "2026-12-29T10:05:00Z sshd: Failed password for guest from 198.51.100.4",
+    ]
+}
+
+fn parse(line) {
+    let found = re.find(line, r"^(\S+) sshd: (Failed|Accepted) password for (\S+) from (\S+)$")
+    if found == null { return null }
+    let [time, result, user, ip] = found.groups
+    return {time, ok: result == "Accepted", user, ip}
+}
+
+let events = lines |> map(parse) |> filter(e => e != null)
+
+for ip, tries in events.group_by("ip") {
+    let failures = tries.filter(t => not t.ok)
+    if failures.len() < THRESHOLD { continue }
+    let got_in = tries.any(t => t.ok)
+    let users = failures.map(t => t.user).unique().join(", ")
+    finding "Password guessing against SSH" {
+        severity: "critical" if got_in else "medium"
+        category: "authentication"
+        confidence: "firm"
+        description: f"{ioc.defang(ip)} failed {failures.len()} times as {users}. Got in: {"yes" if got_in else "no"}."
+        evidence: tries
+        remediation: "Require keys, rate-limit logins, and reset any account that was reached."
+    }
+}
+
+print(f"{events.len()} events, {findings().len()} finding(s).")

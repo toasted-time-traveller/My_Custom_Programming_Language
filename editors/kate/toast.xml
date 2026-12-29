@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language>
+<language name="Toast" section="Scripts" version="1" kateversion="5.0" extensions="*.toast" mimetype="text/x-toast" author="Toasted Traveller contributors" license="MIT">
+  <highlighting>
+    <list name="control">
+      <item>if</item>
+      <item>else</item>
+      <item>while</item>
+      <item>for</item>
+      <item>in</item>
+      <item>return</item>
+      <item>break</item>
+      <item>continue</item>
+      <item>match</item>
+      <item>try</item>
+      <item>catch</item>
+      <item>finally</item>
+      <item>throw</item>
+      <item>burn</item>
+      <item>yield</item>
+      <item>import</item>
+      <item>from</item>
+      <item>as</item>
+      <item>within</item>
+    </list>
+    <list name="declarations">
+      <item>let</item>
+      <item>toast</item>
+      <item>const</item>
+      <item>burnt</item>
+      <item>fn</item>
+      <item>bake</item>
+      <item>record</item>
+      <item>target</item>
+      <item>scope</item>
+      <item>assessment</item>
+      <item>finding</item>
+      <item>test</item>
+    </list>
+    <list name="operators">
+      <item>and</item>
+      <item>or</item>
+      <item>not</item>
+      <item>is</item>
+    </list>
+    <list name="constants">
+      <item>true</item>
+      <item>false</item>
+      <item>null</item>
+      <item>self</item>
+    </list>
+    <list name="modules">
+      <item>binary</item>
+      <item>crypto</item>
+      <item>csv</item>
+      <item>cube</item>
+      <item>cvss</item>
+      <item>exploit</item>
+      <item>forensics</item>
+      <item>fs</item>
+      <item>ioc</item>
+      <item>json</item>
+      <item>jwt</item>
+      <item>ledger</item>
+      <item>logic</item>
+      <item>math</item>
+      <item>net</item>
+      <item>network</item>
+      <item>opsec</item>
+      <item>password</item>
+      <item>pentest</item>
+      <item>privilege</item>
+      <item>puzzle</item>
+      <item>re</item>
+      <item>recon</item>
+      <item>security</item>
+      <item>stego</item>
+      <item>string</item>
+      <item>time</item>
+      <item>web</item>
+    </list>
+    <list name="builtins">
+      <item>abs</item>
+      <item>achievements</item>
+      <item>all</item>
+      <item>any</item>
+      <item>args</item>
+      <item>assert</item>
+      <item>assert_equal</item>
+      <item>assert_throws</item>
+      <item>award</item>
+      <item>bool</item>
+      <item>brew</item>
+      <item>bytes</item>
+      <item>caesar</item>
+      <item>ceil</item>
+      <item>choice</item>
+      <item>chunk</item>
+      <item>clamp</item>
+      <item>contains</item>
+      <item>copy</item>
+      <item>count_by</item>
+      <item>crumb</item>
+      <item>crumbs</item>
+      <item>cube_apply</item>
+      <item>cube_check</item>
+      <item>decode</item>
+      <item>discard</item>
+      <item>drop</item>
+      <item>each</item>
+      <item>easter_egg</item>
+      <item>encode</item>
+      <item>enumerate</item>
+      <item>env</item>
+      <item>exit</item>
+      <item>factorial</item>
+      <item>factors</item>
+      <item>filter</item>
+      <item>find</item>
+      <item>findings</item>
+      <item>first</item>
+      <item>flatten</item>
+      <item>float</item>
+      <item>floor</item>
+      <item>fortune</item>
+      <item>from_binary</item>
+      <item>from_bytes</item>
+      <item>from_hex</item>
+      <item>get</item>
+      <item>group_by</item>
+      <item>has</item>
+      <item>hash</item>
+      <item>help</item>
+      <item>hint</item>
+      <item>index_of</item>
+      <item>input</item>
+      <item>input_secret</item>
+      <item>insert</item>
+      <item>int</item>
+      <item>is_prime</item>
+      <item>items</item>
+      <item>join</item>
+      <item>journal</item>
+      <item>keys</item>
+      <item>last</item>
+      <item>len</item>
+      <item>list</item>
+      <item>map</item>
+      <item>max</item>
+      <item>merge</item>
+      <item>min</item>
+      <item>morse</item>
+      <item>morse_decode</item>
+      <item>next</item>
+      <item>origin</item>
+      <item>partition</item>
+      <item>plain</item>
+      <item>pop</item>
+      <item>port_status</item>
+      <item>pretty</item>
+      <item>print</item>
+      <item>push</item>
+      <item>random_int</item>
+      <item>range</item>
+      <item>reduce</item>
+      <item>remove</item>
+      <item>reveal</item>
+      <item>reverse</item>
+      <item>rot</item>
+      <item>round</item>
+      <item>save_journal</item>
+      <item>scan_lab</item>
+      <item>seal</item>
+      <item>secret</item>
+      <item>shuffle</item>
+      <item>sort</item>
+      <item>split</item>
+      <item>sqrt</item>
+      <item>str</item>
+      <item>sum</item>
+      <item>take</item>
+      <item>taste</item>
+      <item>tea</item>
+      <item>tnirp</item>
+      <item>to_binary</item>
+      <item>to_hex</item>
+      <item>trace</item>
+      <item>type</item>
+      <item>unique</item>
+      <item>unwrap</item>
+      <item>values</item>
+      <item>zip</item>
+    </list>
+    <contexts>
+      <context name="Normal" attribute="Normal Text" lineEndContext="#stay">
+        <DetectSpaces/>
+        <IncludeRules context="Code"/>
+      </context>
+      <context name="Code" attribute="Normal Text" lineEndContext="#stay">
+        <DetectChar attribute="Comment" context="Comment" char="#"/>
+        <StringDetect attribute="Interpolated" context="FTriple" String="f&quot;&quot;&quot;"/>
+        <StringDetect attribute="Raw String" context="RTriple" String="r&quot;&quot;&quot;"/>
+        <StringDetect attribute="String" context="Triple" String="&quot;&quot;&quot;"/>
+        <Detect2Chars attribute="Interpolated" context="FDouble" char="f" char1="&quot;"/>
+        <Detect2Chars attribute="Raw String" context="RDouble" char="r" char1="&quot;"/>
+        <DetectChar attribute="String" context="Double" char="&quot;"/>
+        <Detect2Chars attribute="Interpolated" context="FSingle" char="f" char1="&apos;"/>
+        <Detect2Chars attribute="Raw String" context="RSingle" char="r" char1="&apos;"/>
+        <DetectChar attribute="String" context="Single" char="&apos;"/>
+        <keyword attribute="Control" context="#stay" String="control"/>
+        <keyword attribute="Declaration" context="#stay" String="declarations"/>
+        <keyword attribute="Word Operator" context="#stay" String="operators"/>
+        <keyword attribute="Constant" context="#stay" String="constants"/>
+        <keyword attribute="Module" context="#stay" String="modules"/>
+        <keyword attribute="Built-in" context="#stay" String="builtins"/>
+        <RegExpr attribute="Number" context="#stay" String="\b(0x[0-9A-Fa-f_]+|0b[01_]+|0o[0-7_]+|[0-9][0-9_]*(\.[0-9][0-9_]*)?([eE][+-]?[0-9]+)?)\b"/>
+        <RegExpr attribute="Function" context="#stay" String="\b[A-Za-z_]\w*(?=\()"/>
+        <DetectIdentifier/>
+        <DetectChar attribute="Operator" context="#stay" char="{" beginRegion="brace"/>
+        <DetectChar attribute="Operator" context="#stay" char="}" endRegion="brace"/>
+        <AnyChar attribute="Operator" context="#stay" String="|&gt;&lt;=?.+-*/%&amp;^~:,;()[]"/>
+      </context>
+      <context name="Comment" attribute="Comment" lineEndContext="#pop"/>
+      <context name="Inside" attribute="Normal Text" lineEndContext="#stay">
+        <DetectChar attribute="Placeholder" context="#pop" char="}"/>
+        <IncludeRules context="Code"/>
+      </context>
+      <context name="Triple" attribute="String" lineEndContext="#stay">
+        <RegExpr attribute="Escape" context="#stay" String="\\(x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)"/>
+        <StringDetect attribute="String" context="#pop" String="&quot;&quot;&quot;"/>
+      </context>
+      <context name="Double" attribute="String" lineEndContext="#stay">
+        <RegExpr attribute="Escape" context="#stay" String="\\(x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)"/>
+        <DetectChar attribute="String" context="#pop" char="&quot;"/>
+      </context>
+      <context name="Single" attribute="String" lineEndContext="#stay">
+        <RegExpr attribute="Escape" context="#stay" String="\\(x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)"/>
+        <DetectChar attribute="String" context="#pop" char="&apos;"/>
+      </context>
+      <context name="FTriple" attribute="Interpolated" lineEndContext="#stay">
+        <RegExpr attribute="Escape" context="#stay" String="\\(x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)"/>
+        <Detect2Chars attribute="Escape" context="#stay" char="{" char1="{"/>
+        <Detect2Chars attribute="Escape" context="#stay" char="}" char1="}"/>
+        <DetectChar attribute="Placeholder" context="Inside" char="{"/>
+        <StringDetect attribute="Interpolated" context="#pop" String="&quot;&quot;&quot;"/>
+      </context>
+      <context name="FDouble" attribute="Interpolated" lineEndContext="#stay">
+        <RegExpr attribute="Escape" context="#stay" String="\\(x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)"/>
+        <Detect2Chars attribute="Escape" context="#stay" char="{" char1="{"/>
+        <Detect2Chars attribute="Escape" context="#stay" char="}" char1="}"/>
+        <DetectChar attribute="Placeholder" context="Inside" char="{"/>
+        <DetectChar attribute="Interpolated" context="#pop" char="&quot;"/>
+      </context>
+      <context name="FSingle" attribute="Interpolated" lineEndContext="#stay">
+        <RegExpr attribute="Escape" context="#stay" String="\\(x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)"/>
+        <Detect2Chars attribute="Escape" context="#stay" char="{" char1="{"/>
+        <Detect2Chars attribute="Escape" context="#stay" char="}" char1="}"/>
+        <DetectChar attribute="Placeholder" context="Inside" char="{"/>
+        <DetectChar attribute="Interpolated" context="#pop" char="&apos;"/>
+      </context>
+      <context name="RTriple" attribute="Raw String" lineEndContext="#stay">
+        <StringDetect attribute="Raw String" context="#pop" String="&quot;&quot;&quot;"/>
+      </context>
+      <context name="RDouble" attribute="Raw String" lineEndContext="#stay">
+        <DetectChar attribute="Raw String" context="#pop" char="&quot;"/>
+      </context>
+      <context name="RSingle" attribute="Raw String" lineEndContext="#stay">
+        <DetectChar attribute="Raw String" context="#pop" char="&apos;"/>
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal Text" defStyleNum="dsNormal"/>
+      <itemData name="Comment" defStyleNum="dsComment"/>
+      <itemData name="Control" defStyleNum="dsControlFlow"/>
+      <itemData name="Declaration" defStyleNum="dsKeyword"/>
+      <itemData name="Word Operator" defStyleNum="dsKeyword"/>
+      <itemData name="Constant" defStyleNum="dsConstant"/>
+      <itemData name="Module" defStyleNum="dsExtension"/>
+      <itemData name="Built-in" defStyleNum="dsBuiltIn"/>
+      <itemData name="Function" defStyleNum="dsFunction"/>
+      <itemData name="Number" defStyleNum="dsDecVal"/>
+      <itemData name="String" defStyleNum="dsString"/>
+      <itemData name="Interpolated" defStyleNum="dsSpecialString"/>
+      <itemData name="Raw String" defStyleNum="dsVerbatimString"/>
+      <itemData name="Escape" defStyleNum="dsSpecialChar"/>
+      <itemData name="Placeholder" defStyleNum="dsSpecialChar"/>
+      <itemData name="Operator" defStyleNum="dsOperator"/>
+    </itemDatas>
+  </highlighting>
+  <general>
+    <comments><comment name="singleLine" start="#"/></comments>
+    <keywords casesensitive="1"/>
+  </general>
+</language>

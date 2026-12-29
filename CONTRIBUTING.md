@@ -6,7 +6,7 @@ Thanks for taking an interest in Toasted Traveller!
 2. Keep the language specification and examples aligned with the implementation.
 3. Add tests for syntax, runtime behaviour, edge cases and errors.
 4. Run `pytest -q` and execute the relevant example programs.
-5. Avoid `eval`, `exec`, implicit Python attribute access, shell calls or network access in the Toast runtime.
+5. Avoid `eval`, `exec`, implicit Python attribute access and shell calls in the Toast runtime. Anything that touches the network goes through `policy.py`; see `docs/ARCHITECTURE.md`.
 6. Keep the pentest lab fictional and inert. Clearly label any simulated output.
 7. Update `CHANGELOG.md` and the README when user-visible behaviour changes.
 

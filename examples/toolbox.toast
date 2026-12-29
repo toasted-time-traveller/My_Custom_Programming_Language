@@ -1,0 +1,14 @@
+# A small library, imported by toolbox_test.toast.
+
+fn dedupe_hosts(text) {
+    # Every IP address in some text, once each, in numeric order.
+    return ioc.extract(text).ips |> sort(by: ip => ip.split(".").map(part => int(part)))
+}
+
+fn strength(password) {
+    return match password.len() {
+        0..7 => "crumbs"
+        8..15 => "toast"
+        _ => "sourdough"
+    }
+}

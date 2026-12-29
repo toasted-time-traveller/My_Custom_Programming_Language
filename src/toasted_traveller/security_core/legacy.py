@@ -19,24 +19,31 @@ def target(name, address, description=""):
     if net.version not in (4,6): raise SecurityError("Unsupported address family")
     return {"kind":"Target","name":str(name),"address":address,"network":str(net),"description":str(description)}
 
-def scope(name, allowed, authorised=False, notes="", denied=None):
-    if not isinstance(allowed,(list,tuple)) or not allowed: raise SecurityError("Scope requires at least one IP/CIDR allow-list entry")
+def scope(name, allowed=None, authorised=False, notes="", denied=None, domains=None, expires=None, max_requests=None, rate=None):
+    """A record of what may be tested. Give IP ranges, domains or both."""
+    from ..policy import normalise_domain, parse_time
+    if allowed is not None and not isinstance(allowed,(list,tuple)): raise SecurityError("allow must be a list of IP addresses or CIDR ranges")
+    if domains is not None and not isinstance(domains,(list,tuple)): raise SecurityError("domains must be a list of domain names")
+    if not allowed and not domains: raise SecurityError("Scope requires at least one IP/CIDR allow-list entry or domain")
     if type(authorised) is not bool: raise SecurityError("authorised must be a boolean")
-    nets=[]
-    for item in allowed:
-        try: n=ipaddress.ip_network(str(item), strict=False)
-        except ValueError as e: raise SecurityError(f"Invalid scope entry {item!r}: {e}")
-        if n.version==4 and n.prefixlen<24: raise SecurityError("IPv4 scope entries broader than /24 are refused by the bounded adapter")
-        if n.version==6 and n.prefixlen<120: raise SecurityError("IPv6 scope entries broader than /120 are refused by the bounded adapter")
-        nets.append(str(n))
-    denied_nets=[]
-    for item in (denied or []):
-        try: n=ipaddress.ip_network(str(item), strict=False)
-        except ValueError as e: raise SecurityError(f"Invalid deny-list entry {item!r}: {e}")
-        if n.version==4 and n.prefixlen<24: raise SecurityError("IPv4 deny-list entries broader than /24 are refused")
-        if n.version==6 and n.prefixlen<120: raise SecurityError("IPv6 deny-list entries broader than /120 are refused")
-        denied_nets.append(str(n))
-    return {"kind":"Scope","name":str(name),"allowed":nets,"denied":denied_nets,"authorised":bool(authorised),"notes":str(notes)}
+    def networks(items,label):
+        out=[]
+        for item in items or []:
+            try: n=ipaddress.ip_network(str(item), strict=False)
+            except ValueError as e: raise SecurityError(f"Invalid {label} entry {item!r}: {e}")
+            if n.version==4 and n.prefixlen<24: raise SecurityError(f"IPv4 {label} entries broader than /24 are refused")
+            if n.version==6 and n.prefixlen<120: raise SecurityError(f"IPv6 {label} entries broader than /120 are refused")
+            out.append(str(n))
+        return out
+    names=[]
+    for item in domains or []:
+        text=normalise_domain(str(item).removeprefix("*."))
+        if "." not in text and text!="localhost": raise SecurityError(f"Domain {item!r} is too broad; name a registered domain")
+        names.append(text)
+    if expires is not None: parse_time(expires); expires=str(expires)
+    if max_requests is not None and (type(max_requests) is not int or max_requests<1): raise SecurityError("max_requests must be a whole number above zero")
+    if rate is not None and (isinstance(rate,bool) or not isinstance(rate,(int,float)) or not 0<rate<=100): raise SecurityError("rate must be between 0 and 100 requests a second")
+    return {"kind":"Scope","name":str(name),"allowed":networks(allowed,"scope"),"denied":networks(denied,"deny-list"),"authorised":authorised,"notes":str(notes),"domains":names,"expires":expires,"max_requests":max_requests,"rate":rate}
 
 def in_scope(address, sc):
     try: ip=ipaddress.ip_address(str(address))
@@ -47,6 +54,9 @@ def require_scope(t, sc):
     if not isinstance(t,dict) or t.get('kind')!='Target': raise SecurityError("Expected a Target created by security.target()")
     if not isinstance(sc,dict) or sc.get('kind')!='Scope': raise SecurityError("Expected a Scope created by security.scope()")
     if not sc.get('authorised'): raise SecurityError("Live activity requires scope(..., authorised=true) after you have permission")
+    # Records are ordinary mutable Toast maps, so re-apply scope()'s own validation
+    # (width limits included) rather than trusting what the map says now.
+    sc=scope(sc.get('name',''),sc.get('allowed'),sc.get('authorised'),sc.get('notes',''),sc.get('denied'),sc.get('domains'),sc.get('expires'))
     # Require the complete target network to be contained by one declared network.
     tn=ipaddress.ip_network(t['network'],strict=False)
     if not any(tn.subnet_of(ipaddress.ip_network(n)) for n in sc['allowed']):
@@ -93,7 +103,8 @@ def web_headers(headers):
 def web_review(request_text, response_text=""):
     req=str(request_text); res=str(response_text); out=[]
     if re.search(r'(?i)(password|token|secret|api[_-]?key)=',req): out.append(finding('Potential secret in request','medium','web-review','Request text appears to contain a credential-like parameter.',{},'Use synthetic data in reports; rotate exposed credentials and avoid logging secrets.'))
-    if re.search(r'(?i)\b(set-cookie:.*\bsecure\b)',res) is False and re.search(r'(?i)set-cookie:',res): out.append(finding('Cookie Secure attribute not observed','medium','web-review','A Set-Cookie header is present but Secure was not observed.',{},'Set Secure, HttpOnly and an appropriate SameSite policy where applicable.'))
+    cookies=re.findall(r'(?im)^\s*set-cookie:(.*)$',res)
+    if any(not re.search(r'(?i);\s*secure\s*(;|$)',c) for c in cookies): out.append(finding('Cookie Secure attribute not observed','medium','web-review','A Set-Cookie header is present but Secure was not observed.',{},'Set Secure, HttpOnly and an appropriate SameSite policy where applicable.'))
     if re.search(r'(?i)\b(stack trace|traceback|sql syntax|exception at)\b',res): out.append(finding('Verbose error response','medium','information-disclosure','Response appears to expose diagnostic details.',{},'Return generic client errors and keep diagnostics in protected server logs.'))
     return out
 

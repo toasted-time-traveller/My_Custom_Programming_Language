@@ -70,3 +70,7 @@ the described service. Cookie values are omitted from results. OpenAPI review
 checks declared security requirements and basic structural issues; a declared
 security scheme is not proof of effective enforcement. Existing Nmap inventory
 remains a bounded, separately gated integration.
+
+## Enforced scopes (0.6.0)
+
+Toast programs now reach live functions through `toasted_traveller.stdlib.live`, which requires an active `within scope` block and checks every contact with `toasted_traveller.policy`. The Python functions described above keep their own gates and are called underneath, so both checks apply. Scope records gained `domains`, `expires`, `max_requests` and `rate`. `run_report.py` renders one run's findings and ledger as Markdown, HTML, JSON or SARIF; `reporting.py` still renders saved assessments.

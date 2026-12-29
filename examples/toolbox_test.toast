@@ -1,0 +1,16 @@
+# toast test examples
+import "toolbox.toast" as box
+
+test "hosts come back once each, in order" {
+    assert_equal(box.dedupe_hosts("10.0.0.12, 10.0.0.2 and 10.0.0.12"), ["10.0.0.2", "10.0.0.12"])
+}
+
+test "strength" {
+    assert_equal(["abc", "abcdefgh", "a long passphrase"].map(box.strength), ["crumbs", "toast", "sourdough"])
+}
+
+test "secrets stay sealed" {
+    let password = seal("hunter2")
+    assert_equal(f"{password}", "<sealed>")
+    assert_throws(() => web.review(password), "sealed")
+}

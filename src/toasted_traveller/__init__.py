@@ -1,2 +1,2 @@
-"""Toasted Traveller — a small interpreted language for puzzles and safe security labs."""
-__version__ = '0.5.0'
+"""Toasted Traveller: a security-focused language with a sense of humour."""
+__version__ = "0.6.0"

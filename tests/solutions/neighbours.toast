@@ -1,0 +1,9 @@
+fn number(ip) {
+    return ip.split(".") |> reduce((total, part) => total << 8 | int(part), 0)
+}
+
+fn solve(cidr, ip) {
+    let [network, bits] = cidr.split("/")
+    let shift = 32 - int(bits)
+    return number(network) >> shift == number(ip) >> shift
+}

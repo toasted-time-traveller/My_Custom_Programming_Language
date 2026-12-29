@@ -1,0 +1,7 @@
+fn careless(token) {
+    return jwt.inspect(token).header.alg.lower() == "none" or token.ends_with(".")
+}
+
+fn solve(tokens) {
+    return [i for i, token in enumerate(tokens) if careless(token)]
+}

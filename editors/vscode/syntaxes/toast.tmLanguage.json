@@ -1,0 +1,218 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Toast",
+  "scopeName": "source.toast",
+  "patterns": [
+    {
+      "name": "comment.line.number-sign.toast",
+      "match": "#.*$"
+    },
+    {
+      "name": "string.interpolated.toast",
+      "begin": "\\bf\"\"\"",
+      "end": "\"\"\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toast",
+          "match": "\\\\(?:[ntr0e\\\\\\\"']|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]{1,6}\\})|\\{\\{|\\}\\}"
+        },
+        {
+          "name": "meta.interpolation.toast",
+          "begin": "\\{(?!\\{)",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.raw.toast",
+      "begin": "\\br\"\"\"",
+      "end": "\"\"\"",
+      "patterns": []
+    },
+    {
+      "name": "string.quoted.toast",
+      "begin": "\"\"\"",
+      "end": "\"\"\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toast",
+          "match": "\\\\(?:[ntr0e\\\\\\\"']|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]{1,6}\\})|\\{\\{|\\}\\}"
+        }
+      ]
+    },
+    {
+      "name": "string.interpolated.toast",
+      "begin": "\\bf'''",
+      "end": "'''",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toast",
+          "match": "\\\\(?:[ntr0e\\\\\\\"']|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]{1,6}\\})|\\{\\{|\\}\\}"
+        },
+        {
+          "name": "meta.interpolation.toast",
+          "begin": "\\{(?!\\{)",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.raw.toast",
+      "begin": "\\br'''",
+      "end": "'''",
+      "patterns": []
+    },
+    {
+      "name": "string.quoted.toast",
+      "begin": "'''",
+      "end": "'''",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toast",
+          "match": "\\\\(?:[ntr0e\\\\\\\"']|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]{1,6}\\})|\\{\\{|\\}\\}"
+        }
+      ]
+    },
+    {
+      "name": "string.interpolated.toast",
+      "begin": "\\bf\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toast",
+          "match": "\\\\(?:[ntr0e\\\\\\\"']|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]{1,6}\\})|\\{\\{|\\}\\}"
+        },
+        {
+          "name": "meta.interpolation.toast",
+          "begin": "\\{(?!\\{)",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.raw.toast",
+      "begin": "\\br\"",
+      "end": "\"",
+      "patterns": []
+    },
+    {
+      "name": "string.quoted.toast",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toast",
+          "match": "\\\\(?:[ntr0e\\\\\\\"']|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]{1,6}\\})|\\{\\{|\\}\\}"
+        }
+      ]
+    },
+    {
+      "name": "string.interpolated.toast",
+      "begin": "\\bf'",
+      "end": "'",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toast",
+          "match": "\\\\(?:[ntr0e\\\\\\\"']|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]{1,6}\\})|\\{\\{|\\}\\}"
+        },
+        {
+          "name": "meta.interpolation.toast",
+          "begin": "\\{(?!\\{)",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.raw.toast",
+      "begin": "\\br'",
+      "end": "'",
+      "patterns": []
+    },
+    {
+      "name": "string.quoted.toast",
+      "begin": "'",
+      "end": "'",
+      "patterns": [
+        {
+          "name": "constant.character.escape.toast",
+          "match": "\\\\(?:[ntr0e\\\\\\\"']|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]{1,6}\\})|\\{\\{|\\}\\}"
+        }
+      ]
+    },
+    {
+      "match": "^\\s*(target|scope|assessment|finding|test)\\s+(?=[\\\"'])",
+      "captures": {
+        "1": {
+          "name": "storage.type.declaration.toast"
+        }
+      }
+    },
+    {
+      "name": "keyword.control.scope.toast",
+      "match": "\\bwithin\\s+scope\\b"
+    },
+    {
+      "match": "\\b(fn|bake|record)\\s+(\\w+)",
+      "captures": {
+        "1": {
+          "name": "storage.type.toast"
+        },
+        "2": {
+          "name": "entity.name.function.toast"
+        }
+      }
+    },
+    {
+      "name": "keyword.control.toast",
+      "match": "\\b(if|else|while|for|in|return|break|continue|match|try|catch|finally|throw|burn|yield|import|from|as)\\b"
+    },
+    {
+      "name": "storage.type.toast",
+      "match": "\\b(let|toast|const|burnt|fn|bake)\\b"
+    },
+    {
+      "name": "keyword.operator.word.toast",
+      "match": "\\b(and|or|not|is)\\b"
+    },
+    {
+      "name": "constant.language.toast",
+      "match": "\\b(true|false|null)\\b"
+    },
+    {
+      "name": "variable.language.toast",
+      "match": "\\bself\\b"
+    },
+    {
+      "name": "constant.numeric.toast",
+      "match": "\\b(?:0x[0-9A-Fa-f_]+|0b[01_]+|0o[0-7_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?)\\b"
+    },
+    {
+      "name": "entity.name.function.call.toast",
+      "match": "\\b\\w+(?=\\()"
+    },
+    {
+      "name": "keyword.operator.toast",
+      "match": "\\|>|=>|\\?\\?|\\?\\.|\\.\\.\\.?|[-+*/%=<>!&|^~]+"
+    }
+  ]
+}

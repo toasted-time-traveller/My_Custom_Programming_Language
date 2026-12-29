@@ -1,0 +1,3 @@
+fn solve(text) {
+    return text.reverse().chars() |> map(c => c.lower() if c.is_upper() else c.upper()) |> join
+}

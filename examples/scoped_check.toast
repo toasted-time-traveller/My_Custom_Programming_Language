@@ -1,0 +1,49 @@
+# Live checks that cannot leave their scope. This one only ever talks to your own machine.
+# toast examples/scoped_check.toast --report check.md
+
+scope "this-machine" {
+    allow: ["127.0.0.0/24"]
+    domains: ["localhost"]
+    authorised: true
+    max_requests: 50
+    rate: 50
+    notes: "Loopback only."
+}
+
+const RISKY = {21: "FTP", 23: "Telnet", 445: "SMB", 3389: "RDP", 6379: "Redis"}
+
+fn check(host) {
+    let result = recon.ports(host, [22, 80, 443, ...RISKY.keys()])
+    for port in result.ports {
+        if port.state == "open" and port.port in RISKY {
+            finding "Risky service listening" {
+                severity: "medium"
+                category: "exposure"
+                description: f"{RISKY[port.port]} answers on {host}, port {port.port}."
+                evidence: port
+                remediation: "Turn it off, or restrict who can reach it."
+            }
+        }
+    }
+    return result.ports.count_by("state")
+}
+
+# Outside the block, the same call is refused.
+try {
+    check("127.0.0.1")
+} catch e {
+    print("Without a scope:", e.message)
+}
+
+try {
+    within scope "this-machine" {
+        print("Inside the scope:", check("127.0.0.1"))
+        check("192.0.2.1")
+    }
+} catch e {
+    print("Out of bounds:", e.message)
+}
+
+for entry in ledger.entries() {
+    print(entry.id, entry.tool, entry.outcome)
+}

@@ -33,15 +33,18 @@ def dns_lookup(host, allowed_domains, authorised=False):
     addresses = sorted({row[4][0] for row in rows}, key=lambda x: (ipaddress.ip_address(x).version, ipaddress.ip_address(x)))
     return {"kind":"DNSResult", "hostname":name, "addresses":addresses, "count":len(addresses), "resolver":"system", "note":"A/AAAA address resolution only; no port scan was performed."}
 
-def tls_inspect(host, allowed_domains, authorised=False, port=443, timeout=5):
-    """Fetch and summarise the peer TLS certificate; no HTTP request is sent."""
+def tls_inspect(host, allowed_domains, authorised=False, port=443, timeout=5, address=None):
+    """Fetch and summarise the peer TLS certificate; no HTTP request is sent.
+
+    `address` pins the connection to an address the caller has already checked.
+    """
     name = _authorise_domain(host, allowed_domains, authorised)
     port = int(port)
     if not 1 <= port <= 65535: raise ReconError("Port must be between 1 and 65535")
     timeout = max(1.0, min(float(timeout), 10.0))
     context = ssl.create_default_context()
     try:
-        with socket.create_connection((name, port), timeout=timeout) as raw:
+        with socket.create_connection((address or name, port), timeout=timeout) as raw:
             with context.wrap_socket(raw, server_hostname=name) as conn:
                 cert = conn.getpeercert()
                 cipher = conn.cipher()

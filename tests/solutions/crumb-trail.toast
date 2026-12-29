@@ -1,0 +1,16 @@
+fn solve(routes, start, goal) {
+    let paths = [[start]]
+    let seen = [start]
+    while paths.len() > 0 {
+        let path = paths.pop(0)
+        let here = path.last()
+        if here == goal { return path }
+        for step in routes.get(here, []) {
+            if step not in seen {
+                seen.push(step)
+                paths.push([...path, step])
+            }
+        }
+    }
+    return null
+}

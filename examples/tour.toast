@@ -1,0 +1,68 @@
+# A five-minute tour of Toast. Run it: toast examples/tour.toast
+
+# --- values and text ---
+const NAME = "traveller"
+let ports = [443, 22, 8080]
+print(f"Hello, {NAME}. You packed {len(ports)} ports; the first is {ports[0]:#x}.")
+
+# --- functions, defaults, named arguments ---
+fn greet(who, loudly = false) {
+    let text = f"Hello, {who}"
+    return text.upper() + "!" if loudly else text
+}
+print(greet("baker", loudly: true))
+
+# --- pipelines ---
+ports
+    |> filter(p => p < 1024)
+    |> sort
+    |> map(p => f"tcp/{p}")
+    |> join(", ")
+    |> print
+
+# --- taking things apart ---
+let {host, services: [first, ...others]} = {host: "lab-1", services: ["ssh", "http", "https"]}
+print(host, first, others)
+
+# --- match ---
+fn describe(port) {
+    return match port {
+        22 => "ssh"
+        80 | 443 => "web"
+        1..1023 => "well known"
+        n is number => f"high port {n}"
+        _ => "not a port at all"
+    }
+}
+print([22, 443, 25, 8080, "butter"].map(describe))
+
+# --- records ---
+record Host {
+    ip,
+    open = []
+
+    fn is_risky() {
+        return any(self.open, p => p in [21, 23, 445])
+    }
+}
+let old_printer = Host("192.0.2.9", open: [23, 80])
+print(old_printer, "risky:", old_printer.is_risky())
+
+# --- generators ---
+fn crumbs_forever() {
+    let n = 1
+    while true {
+        yield "." * n
+        n += 1
+    }
+}
+print(crumbs_forever().take(4))
+
+# --- errors are values you can look at ---
+try {
+    brew("espresso")
+} catch e {
+    print(f"{e.kind}: {e.message}")
+} finally {
+    print("The kettle is put away either way.")
+}

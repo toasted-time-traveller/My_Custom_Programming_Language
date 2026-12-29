@@ -1,56 +1,62 @@
 # Security model and limitations
 
-Toasted Traveller is a local educational interpreter, not a hardened multi-tenant sandbox. Do not run untrusted `.toast` programs and assume hostile-code isolation. The language intentionally exposes no shell, arbitrary file access, arbitrary Python imports, sockets or dynamic attribute access. The `pentest` module is static fictional training data and never opens network connections.
+## What Toast protects against
 
-The interpreter applies an instruction budget and bounds selected operations (range size, token length, truth-table width and scramble length). These controls reduce accidental resource exhaustion; they are not a formal resource-isolation boundary. Python remains the trusted implementation runtime.
+**Mistakes.** A wrong address, a forgotten deny list, a scan left running after the authorisation ran out, a token pasted into a report. Toast makes those fail loudly before anything is sent.
 
-`crypto.sha256` and `crypto.sha512` are hashes, not encryption. `crypto.secure_token` uses Python's cryptographically secure random source. Classical ciphers and encoding helpers are educational and should not protect real secrets.
+## What it does not protect against
 
-Cube validity checks cubie permutation/orientation invariants. `cube.solve(sequence)` solves only a state generated from the solved cube by that known move sequence, by applying its inverse. It is not a general-purpose optimal or arbitrary-state solver.
+**Hostile programs.** Toast is not a hardened sandbox. A program states its own scope, so someone who writes the program decides what it may touch. Do not run Toast code you do not trust, and treat hostile input files with the care you would give them in any Python program.
 
-Simulated pentest findings are invented and must never be represented as findings from a real host. Real testing requires explicit authorisation and independent verification.
+**Lack of permission.** `authorised: true` is a statement by the operator. Toast cannot check it. Get permission in writing first.
 
-## v0.3.0 security modules and external tools
+## The network
 
-The security modules distinguish offline analysis from live activity. `security.target()` and `security.scope()` create structured records. The Nmap adapter requires `authorised=true`, verifies that the target network is wholly contained in one allow-listed network, rejects broad network ranges, uses a fixed command line, and enforces a bounded timeout. It performs service inventory only; no NSE scripts or exploit functionality are enabled. This is a safety guardrail, not proof of authorisation.
+Live functions are `web.fetch`, `recon.ports`, `recon.dns_lookup`, `recon.tls_inspect` and `recon.inventory`. Before each contact:
 
-Burp XML, Nmap XML, supplied HTTP data, event lists and local packet captures are treated as input evidence. Parsers do not establish that a reported issue is exploitable or that a host is compromised. Reports should preserve source and evidence hashes and independently validate all imported findings. `tshark` analysis is capped at 100 MiB and 60 seconds. Password candidate verification is offline, in-memory and restricted to unsalted common digests; it is not a password-storage audit system.
+1. `--no-network` must not be set, and a `within scope` block must be active.
+2. The scope must be authorised and in date. Both are checked on entry; the date is checked again at each call.
+3. Every active scope must allow the address or domain, and none may deny it. Nesting only narrows.
+4. For a domain, the name is looked up once. If any answer is on a deny list, the request is refused. Otherwise Toast connects to the first address returned, not to the name, so a second lookup cannot change the destination.
+5. The request counts against `max_requests` and waits for `rate`. Leaving and re-entering a scope does not reset the count. An Nmap run counts as one request, however many packets it sends.
 
-The Nmap and tshark adapters launch external programs with fixed argument lists and `shell=False`; Toast does not expose a general shell, arbitrary subprocess, network socket or arbitrary Python import primitive. Nevertheless, Toast is not a hardened sandbox: malicious `.toast` source and hostile input files should not be treated as isolated.
+A scope entry covers at most a /24 (IPv4) or /120 (IPv6). A domain entry covers its subdomains. Allowing a domain allows whatever address it resolves to, unless `deny` lists that address, and that may be infrastructure run by somebody else.
 
-## v0.4.0 Security Core
+The scope is copied on entry, so later changes to the record have no effect. It covers what is *called* while the block runs. A function created inside and called afterwards has no access.
 
-The security domain is being migrated into `toasted_traveller.security_core`. The new package contains validated models, scope policy, SQLite persistence and an external-tool adapter registry. `toasted_traveller.security` remains as a compatibility facade for existing 0.3.x programs while legacy analyzers are migrated in later releases.
+`web.fetch` sends GET, HEAD or OPTIONS only, verifies certificates, does not follow redirects, refuses a custom `Host` header and reads at most 2 MB. Certificates are always verified, so self-signed hosts need `SSL_CERT_FILE`. A GET can still change state on a badly built server. `recon.ports` completes TCP connections and sends no data. `recon.inventory` runs Nmap with fixed arguments (`-sV -T3 --top-ports 1000`), no scripts and a time limit.
 
-Toast now supports native declarations:
+There is no exploitation, brute-force, evasion or persistence feature.
 
-```toast
-target "training-web" {
-    address: "192.0.2.10"
-    description: "Documentation-only target"
-}
+## Files, environment and other programs
 
-scope "training-scope" {
-    allow: ["192.0.2.0/24"]
-    deny: ["192.0.2.200"]
-    authorised: false
-}
+`fs.*` needs `--allow-read` or `--allow-write` for the file or its folder. Links are followed before checking. `env()` needs `--allow-env=NAME` and returns a sealed value.
 
-assessment "baseline" {
-    target: "training-web"
-    scope: "training-scope"
-    notes: "Plan only; no network activity"
-}
-```
+These built-in paths do not need a permission:
 
-Target and scope declarations create validated records in the current interpreter environment. An assessment declaration persists a plan in `~/.toast/assessments.sqlite3` (or `$TOAST_HOME/assessments.sqlite3` when configured). Creating a plan never initiates network activity. Scope policy uses an allow-list plus optional deny-list; a denied overlap blocks a target even if it is also allowed. Live adapters must still require explicit authorisation and revalidate scope immediately before execution.
+- `save_journal()` writes `.toast-journal.json` in the current folder.
+- `assessment` declarations and `security.assessment_*` write to `TOAST_HOME`.
+- `network.tshark_summary(path)` lets `tshark` read a capture file you name, and returns only protocol statistics.
+- `import` reads `.toast` files.
 
-Useful commands:
+Nmap and tshark are started without a shell and with fixed argument lists.
 
-- `toast doctor` — show whether supported external tools are installed.
-- `toast assessments list` — list saved assessment plans.
-- `toast assessments show <id-or-name>` — inspect a saved assessment.
-- `toast assessments export <id-or-name> json` — export structured JSON.
-- `toast assessments export <id-or-name> md` — export Markdown.
+## Secrets
 
-`TOAST_HOME` can point the assessment database and other Toast user state at a dedicated directory, which is useful for isolated projects and tests. Adapter plugins may be installed through the `toasted_traveller.adapters` Python entry-point group; third-party adapters must subclass the documented `Adapter` interface. Adapter discovery does not grant an adapter permission to operate outside a validated scope.
+Sealed values print as `<sealed>` everywhere: output, f-strings, JSON, errors, the ledger and reports. They are held in ordinary memory. `.reveal()` ends the protection, and a secret typed directly into a source file is as visible as the file. The prompt does not save lines containing `seal(` to its history.
+
+The ledger stores tool arguments, shortened to 160 characters. A secret passed as plain text, or in a URL, will be recorded. Seal it.
+
+## Evidence
+
+Each ledger entry holds the time, tool, arguments, line, scope, outcome and SHA-256 of the result, plus the hash of the entry before it. Refused and failed live calls are recorded too.
+
+The chain shows that a report was altered only to someone who holds an earlier copy of the final hash. Anyone who controls the whole file can rebuild it. Send the final hash to someone else if that matters.
+
+Text, lists and maps remember their evidence through indexing, joining, slicing, f-strings, methods and rebuilding. Numbers and booleans do not. A citation means a value was *derived from* a tool result, not that the conclusion is right.
+
+## Reading results
+
+A finding is a lead to verify. Parsers and reviewers work on what you give them and do not prove that an issue is exploitable. `password.identify_hash` goes by shape alone. `password.audit` is a rough upper bound. `jwt.inspect` does not verify signatures. `pentest` data is invented.
+
+The classical ciphers in `crypto` are for learning and protect nothing. `crypto.secure_token` uses the operating system's secure random source; `random_int`, `shuffle` and `choice` do not.

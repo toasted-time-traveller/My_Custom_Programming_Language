@@ -1,0 +1,6 @@
+fn solve(events) {
+    return events.group_by("ip")
+        .filter((ip, tries) => tries.len() >= 3 and not tries.any(t => t.ok))
+        .keys()
+        |> sort
+}
